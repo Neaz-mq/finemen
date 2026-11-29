@@ -40,27 +40,29 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
-/* Topbar marquee: শুধু transform animate হয়, তাই lag নেই */
+/* Topbar marquee: একটাই track, শুধু transform animate হয় (GPU তে চলে).
+   duration Topbar.tsx থেকে আসে, এখানকার 76s শুধু ফallback */
 @keyframes marquee {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(-100%, 0, 0);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
-.marquee-group {
-  animation: marquee 35s linear infinite;
+.marquee-track {
+  animation: marquee 76s linear infinite;
   will-change: transform;
+  backface-visibility: hidden;
 }
 
-.marquee:hover .marquee-group {
+.marquee:hover .marquee-track {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-group {
+  .marquee-track {
     animation: none;
   }
 }
