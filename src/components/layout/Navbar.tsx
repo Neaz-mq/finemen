@@ -9,6 +9,7 @@ import Topbar from "./Topbar";
 import Logo from "./Logo";
 
 const TOPBAR_H = 26;
+const CART_COUNT = 0;
 
 const links = [
   { label: "Product", href: "#product", dropdown: true },
@@ -19,6 +20,25 @@ const links = [
 ];
 
 type HeaderState = "top" | "hidden" | "compact";
+
+function SearchIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m22 22-2-2" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -121,6 +141,8 @@ export default function Navbar() {
     };
   }, []);
 
+  const count = String(CART_COUNT).padStart(2, "0");
+
   return (
     <>
       <header
@@ -136,146 +158,137 @@ export default function Navbar() {
               : "border-b border-transparent"
           }`}
         >
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 md:h-[72px] md:px-8 xl:px-16">
+          {/* Figma: কন্টেন্ট 1280px, 1440px স্ক্রিনে দুই পাশে 80px */}
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between px-5 py-2 md:px-8 lg:py-4 xl:px-10">
             {/* Logo */}
             <Link
               href="/"
               onClick={() => setOpen(false)}
               aria-label="FineMen home"
-              className="text-[34px] md:text-[40px]"
+              className="text-[28px] md:text-[34px]"
             >
               <Logo />
             </Link>
 
-            {/* Desktop links */}
-            <nav className="hidden items-center gap-8 lg:flex xl:gap-10">
-              {links.map((l) => (
-                <Link
-                  key={l.label}
-                  href={l.href}
-                  className="group relative flex items-center gap-1 py-1 font-serif text-sm text-black"
-                >
-                  {l.label}
-                  {l.dropdown && (
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  )}
-                  <span className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-black transition-transform duration-300 group-hover:scale-x-100" />
-                </Link>
-              ))}
-            </nav>
+            {/* Figma: links + actions একসাথে ডান দিকে, মাঝে 40px */}
+            <div className="flex items-center lg:gap-10">
+              {/* Desktop links: 18px Playfair 500, gap 30px */}
+              <nav className="hidden items-center gap-[30px] lg:flex">
+                {links.map((l) => (
+                  <Link
+                    key={l.label}
+                    href={l.href}
+                    className="group relative flex items-end gap-1 py-0.5 font-serif text-[18px] font-medium leading-none text-black"
+                  >
+                    {l.label}
+                    {l.dropdown && (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m3.5 6 4.5 4.5L12.5 6" />
+                      </svg>
+                    )}
+                    <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-black transition-transform duration-300 group-hover:scale-x-100" />
+                  </Link>
+                ))}
+              </nav>
 
-            {/* Right side */}
-            <div className="flex items-center gap-1 md:gap-2">
-              {/* Desktop search pill */}
-              <label className="hidden h-10 w-[150px] items-center gap-2 rounded-full bg-neutral-100 px-3 xl:flex xl:w-[180px]">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-                <input
-                  type="search"
-                  placeholder="Search"
-                  className="w-full bg-transparent text-xs outline-none placeholder:text-neutral-500"
-                />
-              </label>
+              {/* Actions: gap 12px */}
+              <div className="flex items-center gap-1 lg:gap-3">
+                {/* Search pill: 138×36, #F8F8F8 (শুধু desktop) */}
+                <label className="hidden h-9 w-[138px] items-center gap-1.5 rounded-full bg-[#F8F8F8] py-2 pl-2 pr-3 lg:flex">
+                  <span className="text-black/70">
+                    <SearchIcon />
+                  </span>
+                  <input
+                    type="search"
+                    placeholder="Search"
+                    className="w-full min-w-0 bg-transparent font-serif text-[12px] leading-none text-black outline-none placeholder:text-black/70"
+                  />
+                </label>
 
-              {/* Search icon (mobile/tablet/laptop) */}
-              <button
-                aria-label="Search"
-                className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 xl:hidden"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
+                {/* Search icon (mobile / tablet) */}
+                <button
+                  aria-label="Search"
+                  className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 lg:hidden"
                 >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </button>
+                  <SearchIcon />
+                </button>
 
-              <button
-                aria-label="Wishlist"
-                className="hidden h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 sm:flex"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                {/* Heart 24px */}
+                <button
+                  aria-label="Wishlist"
+                  className="hidden h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 sm:flex lg:h-6 lg:w-6"
                 >
-                  <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10Z" />
-                </svg>
-              </button>
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12.62 20.81c-.34.12-.9.12-1.24 0C8.48 19.82 2 15.69 2 8.69 2 5.6 4.49 3.1 7.56 3.1c1.82 0 3.43.88 4.44 2.24a5.53 5.53 0 0 1 4.44-2.24C19.51 3.1 22 5.6 22 8.69c0 7-6.48 11.13-9.38 12.12Z" />
+                  </svg>
+                </button>
 
-              <button
-                aria-label="Cart"
-                className="relative flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                {/* Cart 24px + পাশে 20px কমলা badge (gap 4px) */}
+                <button
+                  aria-label={`Cart, ${CART_COUNT} items`}
+                  className="flex items-center gap-1 rounded-full px-2 py-2 transition-transform active:scale-90 lg:p-0"
                 >
-                  <path d="M6 7h12l-1 13H7L6 7Z" />
-                  <path d="M9 7a3 3 0 0 1 6 0" />
-                </svg>
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-semibold text-white">
-                  0
-                </span>
-              </button>
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 2h1.74c1.08 0 1.93.93 1.84 2l-.83 9.96a2.796 2.796 0 0 0 2.79 3.03h10.65c1.44 0 2.7-1.18 2.81-2.61l.54-7.5c.12-1.66-1.14-3.01-2.81-3.01H5.82" />
+                    <path d="M16.25 22a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" />
+                    <path d="M8.25 22a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" />
+                    <path d="M9 8h12" />
+                  </svg>
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FB6D03] font-serif text-[11px] leading-none text-white lining-nums">
+                    {count}
+                  </span>
+                </button>
 
-              {/* Hamburger (mobile + tablet) */}
-              <button
-                aria-label={open ? "Close menu" : "Open menu"}
-                aria-expanded={open}
-                aria-controls="mobile-menu"
-                onClick={() => setOpen((v) => !v)}
-                className="relative flex h-11 w-11 items-center justify-center lg:hidden"
-              >
-                <span
-                  className={`absolute h-0.5 w-6 bg-black transition-transform duration-300 ${
-                    open ? "rotate-45" : "-translate-y-1.5"
-                  }`}
-                />
-                <span
-                  className={`absolute h-0.5 w-6 bg-black transition-transform duration-300 ${
-                    open ? "-rotate-45" : "translate-y-1.5"
-                  }`}
-                />
-              </button>
+                {/* Hamburger (mobile + tablet) */}
+                <button
+                  aria-label={open ? "Close menu" : "Open menu"}
+                  aria-expanded={open}
+                  aria-controls="mobile-menu"
+                  onClick={() => setOpen((v) => !v)}
+                  className="relative flex h-11 w-11 items-center justify-center lg:hidden"
+                >
+                  <span
+                    className={`absolute h-0.5 w-6 bg-black transition-transform duration-300 ${
+                      open ? "rotate-45" : "-translate-y-1.5"
+                    }`}
+                  />
+                  <span
+                    className={`absolute h-0.5 w-6 bg-black transition-transform duration-300 ${
+                      open ? "-rotate-45" : "translate-y-1.5"
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </div>
         </div>

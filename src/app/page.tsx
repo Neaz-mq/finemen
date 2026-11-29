@@ -1,16 +1,16 @@
+import HeroModels from "@/components/sections/HeroModels";
+
 export default function Home() {
   return (
-    <main className="pt-[98px] md:pt-[98px]">
-      <section className="flex h-screen items-center justify-center bg-white">
-        <h1 className="font-serif text-4xl font-medium md:text-6xl">
-          Discovering Bold Style Through Modern Fashion.
-        </h1>
+    <main>
+      {/* Hero (বাকি অংশ পরের ধাপে আসবে) */}
+      <section className="pt-[110px] md:pt-[130px] lg:pt-[140px]">
+        <HeroModels />
       </section>
+
+      {/* scroll/parallax টেস্টের জন্য সাময়িক */}
       <section className="flex h-screen items-center justify-center bg-neutral-100">
         <h2 className="font-serif text-4xl">Scroll test</h2>
-      </section>
-      <section className="flex h-screen items-center justify-center bg-white">
-        <h2 className="font-serif text-4xl">Scroll test 2</h2>
       </section>
     </main>
   );
