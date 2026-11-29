@@ -2,25 +2,65 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111111;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: #3b2a20;
+  --color-sand: #f6f4f1;
+  --color-fine: #c9002e;
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-playfair);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Scrollbar সবসময় থাকবে, তাই preloader শেষে পেজ বাম দিকে সরবে না */
+html {
+  overflow-y: scroll;
+}
+
+/* Mobile menu খোলা থাকলে পেছনের scroll বন্ধ (gutter ধরে রাখে, তাই লাফ দেয় না) */
+html.menu-locked {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Lenis smooth scroll এর জন্য দরকারি */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+/* Topbar marquee: শুধু transform animate হয়, তাই lag নেই */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.marquee-group {
+  animation: marquee 35s linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee-group {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-group {
+    animation: none;
+  }
 }
