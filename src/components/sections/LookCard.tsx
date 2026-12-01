@@ -3,6 +3,10 @@ import Image from "next/image";
 /* ---------------------------------------------------------------
    Figma এর মাপে (px) আঁকা, 201px চওড়া কার্ড.
    স্ক্রিন অনুযায়ী ছোট-বড় করে HeroModels (transform: scale).
+
+   Product ছবির বসানো (46×46 বক্সের ভেতরে):
+   - box দেওয়া থাকলে: Figma র মাপ ও জায়গা অনুযায়ী (ছবি শুধু নিজের মাপে export করা)
+   - box না থাকলে: পুরো বক্স জুড়ে (ছবি আগে থেকেই বক্সের মাপে কাটা)
 ---------------------------------------------------------------- */
 
 // Figma তে "Look" এর জায়গায় "Lock" আর "Add" এর জায়গায় "All" লেখা ছিল (বানান ভুল).
@@ -15,15 +19,25 @@ const TEXT = {
   cta: "Add Full Look to Cart",
 };
 
-const ITEMS = [
+type Box = { l: number; t: number; w: number; h: number };
+
+const ITEMS: {
+  id: string;
+  name: string;
+  price: string;
+  was: string;
+  src: string;
+  gap: number;
+  box?: Box;
+}[] = [
   {
     id: "hoodie",
     name: "Brown Oversized Hoodie",
     price: "USD $129.00",
     was: "USD $169.00",
     src: "/images/hero/product-hoodie.png",
-    img: { l: 2, t: 2, w: 42, h: 50 },
     gap: 4,
+    box: { l: 2, t: 2, w: 42, h: 50 }, // Figma: 42×50, left 2, top 2
   },
   {
     id: "pants",
@@ -31,8 +45,8 @@ const ITEMS = [
     price: "USD $99.00",
     was: "USD $169.00",
     src: "/images/hero/product-pants.png",
-    img: { l: 0, t: 2, w: 45, h: 67 },
     gap: 5,
+    // box নেই → পুরো 46×46 বক্স জুড়ে
   },
   {
     id: "sneakers",
@@ -40,8 +54,8 @@ const ITEMS = [
     price: "USD $169.00",
     was: "USD $269.00",
     src: "/images/hero/product-sneakers.png",
-    img: { l: 3, t: 9, w: 40, h: 28 },
     gap: 5,
+    box: { l: 3, t: 9, w: 40, h: 28 }, // Figma: 40×28, left 3, top 9
   },
 ];
 
@@ -79,18 +93,22 @@ export default function LookCard() {
                 <div className="relative h-[46px] w-[46px] shrink-0 overflow-hidden bg-[#F8F8F8]">
                   <div
                     className="absolute"
-                    style={{
-                      left: it.img.l,
-                      top: it.img.t,
-                      width: it.img.w,
-                      height: it.img.h,
-                    }}
+                    style={
+                      it.box
+                        ? {
+                            left: it.box.l,
+                            top: it.box.t,
+                            width: it.box.w,
+                            height: it.box.h,
+                          }
+                        : { inset: 0 }
+                    }
                   >
                     <Image
                       src={it.src}
                       alt={it.name}
                       fill
-                      sizes="48px"
+                      sizes="96px"
                       className="select-none object-contain"
                       draggable={false}
                     />
