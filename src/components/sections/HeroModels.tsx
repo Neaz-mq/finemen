@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import LookCard from "./LookCard";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -107,6 +108,9 @@ const backs: { id: string; src: string; box: Box }[] = [
   },
 ];
 
+// "In this look" কার্ড: Figma পেজ (763, 302), stage এর শুরু (59, 181) → (704, 121)
+const CARD: Box = { x: 704, y: 121, w: 201, h: 282 };
+
 /* ছবি যেন স্ক্রিন অনুযায়ী ঠিক মাপে লোড হয় (গতির জন্য).
    Stage এর চওড়া: <640 → 900px, sm → 1000, md → 1200, lg+ → স্ক্রিন (max 1322) */
 const sizesFor = (w: number) => {
@@ -122,6 +126,26 @@ const sizesFor = (w: number) => {
 
 export default function HeroModels() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  // কার্ডের scale: stage যত ছোট-বড় হয়, কার্ডও সমান অনুপাতে হয় (--k).
+  // একদম ছোট মোবাইলে লেখা যেন পড়া যায় তাই সামান্য বাড়ানো হয়.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const set = () => {
+      const boost = window.innerWidth < 640 ? 1.15 : 1;
+      el.style.setProperty("--k", ((el.clientWidth / W) * boost).toFixed(4));
+    };
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    window.addEventListener("resize", set);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", set);
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -141,6 +165,12 @@ export default function HeroModels() {
         transformOrigin: "50% 100%",
       });
       gsap.set(q(".fig-shadow"), { autoAlpha: 0, scaleX: 0.5 });
+      gsap.set(q(".card-in"), {
+        autoAlpha: 0,
+        y: 30,
+        scale: 0.96,
+        transformOrigin: "0% 50%",
+      });
 
       let played = false;
       const play = () => {
@@ -179,6 +209,11 @@ export default function HeroModels() {
               ease: "power3.out",
             },
             0.3,
+          )
+          .to(
+            q(".card-in"),
+            { autoAlpha: 1, y: 0, scale: 1, duration: 1.1, ease: "power3.out" },
+            0.95,
           );
       };
 
@@ -214,7 +249,10 @@ export default function HeroModels() {
     <div ref={rootRef} className="relative overflow-x-clip">
       {/* Stage: mobile এ বড় করে মাঝখানটা দেখানো হয় (কোণার মডেল কেটে যায়),
           তাই ছোট স্ক্রিনেও মডেলরা বড় আর আকর্ষণীয় থাকে */}
-      <div className="relative left-1/2 aspect-[1322.43/533.71] w-[900px] -translate-x-1/2 sm:w-[1000px] md:w-[1200px] lg:w-full lg:max-w-[1322.43px]">
+      <div
+        ref={stageRef}
+        className="relative left-1/2 aspect-[1322.43/533.71] w-[900px] -translate-x-1/2 sm:w-[1000px] md:w-[1200px] lg:w-full lg:max-w-[1322.43px]"
+      >
         {/* পেছনের ঝাপসা মডেল */}
         {backs.map((b) => (
           <div
@@ -285,6 +323,29 @@ export default function HeroModels() {
             </div>
           </div>
         ))}
+
+        {/* "In this look" কার্ড (সবার উপরে) */}
+        <div
+          className="absolute"
+          style={{
+            left: pct(CARD.x, W),
+            top: pct(CARD.y, H),
+            width: pct(CARD.w, W),
+            height: pct(CARD.h, H),
+          }}
+        >
+          <div className="card-in">
+            <div
+              style={{
+                width: CARD.w,
+                transform: "scale(var(--k, 0.68))",
+                transformOrigin: "top left",
+              }}
+            >
+              <LookCard />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
