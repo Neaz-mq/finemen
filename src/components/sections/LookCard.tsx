@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { addToCart } from "@/lib/cart";
 
 /* ---------------------------------------------------------------
    Figma এর মাপে (px) আঁকা, 201px চওড়া কার্ড.
@@ -120,14 +123,14 @@ export default function LookCard() {
                     className="flex w-[94px] flex-col"
                     style={{ gap: it.gap }}
                   >
-                    {/* Shop • Man’s wear */}
+                    {/* Shop • Men’s wear */}
                     <div className="flex h-2 items-center gap-[3px]">
                       <span className="flex h-2 w-4 items-center justify-center whitespace-nowrap rounded-full bg-[#F8F8F8] px-[3px] py-[2px] font-sans text-[4px] leading-none text-[#121212]/70">
                         Shop
                       </span>
                       <span className="h-[1.5px] w-[1.5px] rounded-full bg-black" />
                       <span className="whitespace-nowrap font-sans text-[4px] leading-none text-[#121212]">
-                        Man’s wear
+                        Men’s wear
                       </span>
                     </div>
 
@@ -149,6 +152,7 @@ export default function LookCard() {
                   {/* + বাটন 14×14 */}
                   <button
                     type="button"
+                    onClick={() => addToCart(1)}
                     aria-label={`Add ${it.name}`}
                     className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-[#FB6D03] transition-transform duration-200 hover:scale-110 active:scale-90"
                   >
@@ -198,6 +202,7 @@ export default function LookCard() {
       {/* CTA */}
       <button
         type="button"
+        onClick={() => addToCart(ITEMS.length)}
         className="group flex h-7 w-[185px] items-center justify-between gap-2 bg-black py-1 pl-2 pr-1 shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)]"
       >
         <span className="whitespace-nowrap font-serif text-[8px] font-medium leading-[11px] text-white">

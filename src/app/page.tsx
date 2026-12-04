@@ -1,19 +1,24 @@
 import HeroModels from "@/components/sections/HeroModels";
 import HeroContent from "@/components/sections/HeroContent";
+import LogoStrip from "@/components/sections/LogoStrip";
+import ProductGrid from "@/components/sections/ProductGrid";
+import PromoBanner from "@/components/sections/PromoBanner";
 
 export default function Home() {
   return (
     <main>
-      {/* Hero (logo strip পরের ধাপে আসবে) */}
+      {/* Hero */}
       <section className="pt-[110px] md:pt-[130px] lg:pt-[140px]">
         <HeroModels />
         <HeroContent />
+        <LogoStrip />
       </section>
 
-      {/* scroll/parallax টেস্টের জন্য সাময়িক */}
-      <section className="flex h-screen items-center justify-center bg-neutral-100">
-        <h2 className="font-serif text-4xl">Scroll test</h2>
-      </section>
+      {/* Product grid */}
+      <ProductGrid />
+
+      {/* Promo banner */}
+      <PromoBanner />
     </main>
   );
 }

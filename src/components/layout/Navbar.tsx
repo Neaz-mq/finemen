@@ -7,9 +7,9 @@ import { useGSAP } from "@gsap/react";
 import { useLenis } from "lenis/react";
 import Topbar from "./Topbar";
 import Logo from "./Logo";
+import { useCartCount } from "@/lib/cart";
 
 const TOPBAR_H = 26;
-const CART_COUNT = 0;
 
 const links = [
   { label: "Product", href: "#product", dropdown: true },
@@ -49,6 +49,9 @@ export default function Navbar() {
   const tl = useRef<gsap.core.Timeline | null>(null);
   const state = useRef<HeaderState>("top");
   const wasOpen = useRef(false);
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  const cartCount = useCartCount();
+  const prevCartCount = useRef(cartCount);
 
   const moveHeader = (next: HeaderState) => {
     if (state.current === next || !headerRef.current) return;
@@ -141,7 +144,20 @@ export default function Navbar() {
     };
   }, []);
 
-  const count = String(CART_COUNT).padStart(2, "0");
+  // Cart এ product যোগ হলে badge হালকা "pop" করে (শুধু transform)
+  useEffect(() => {
+    const grew = cartCount > prevCartCount.current;
+    prevCartCount.current = cartCount;
+    if (!grew || !badgeRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.fromTo(
+      badgeRef.current,
+      { scale: 1.5 },
+      { scale: 1, duration: 0.5, ease: "back.out(3)", overwrite: true },
+    );
+  }, [cartCount]);
+
+  const count = String(cartCount).padStart(2, "0");
 
   return (
     <>
@@ -245,7 +261,7 @@ export default function Navbar() {
 
                 {/* Cart 24px + পাশে 20px কমলা badge (gap 4px) */}
                 <button
-                  aria-label={`Cart, ${CART_COUNT} items`}
+                  aria-label={`Cart, ${cartCount} items`}
                   className="flex items-center gap-1 rounded-full px-2 py-2 transition-transform active:scale-90 lg:p-0"
                 >
                   <svg
@@ -264,7 +280,10 @@ export default function Navbar() {
                     <path d="M8.25 22a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" />
                     <path d="M9 8h12" />
                   </svg>
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FB6D03] font-serif text-[11px] leading-none text-white lining-nums">
+                  <span
+                    ref={badgeRef}
+                    className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FB6D03] font-serif text-[11px] leading-none text-white lining-nums"
+                  >
                     {count}
                   </span>
                 </button>
