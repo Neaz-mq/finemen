@@ -3,6 +3,7 @@ import HeroContent from "@/components/sections/HeroContent";
 import LogoStrip from "@/components/sections/LogoStrip";
 import ProductGrid from "@/components/sections/ProductGrid";
 import PromoBanner from "@/components/sections/PromoBanner";
+import Collections from "@/components/sections/Collections";
 
 export default function Home() {
   return (
@@ -19,6 +20,9 @@ export default function Home() {
 
       {/* Promo banner */}
       <PromoBanner />
+
+      {/* Category / Collections */}
+      <Collections />
     </main>
   );
 }
