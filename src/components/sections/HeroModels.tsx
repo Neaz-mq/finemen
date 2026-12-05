@@ -27,6 +27,10 @@ type Figure = {
   alt: string;
   layer: "center" | "mid" | "far";
   depth: number; // scroll parallax (বেশি = বেশি নড়ে)
+  dir: -1 | 0 | 1; // বাঁ (-1) / মাঝ (0) / ডান (1): scroll এ কোন দিকে ছড়াবে
+  spread: number; // scroll এ পাশে ছড়ানোর পরিমাণ (% এ)
+  pf: number; // mouse parallax এর জোর (px)
+  grow?: number; // scroll শেষে কতটা বড় হবে (শুধু মাঝের মডেল)
   group: Box; // stage এর ভেতরে
   model: Box; // group এর ভেতরে
   shadow: Box; // group এর ভেতরে
@@ -41,6 +45,9 @@ const figures: Figure[] = [
     alt: "Model in a white tee and washed wide-leg jeans",
     layer: "far",
     depth: 7,
+    dir: -1,
+    spread: 6,
+    pf: 5,
     group: { x: 0, y: 47, w: 236.15, h: 436.95 },
     model: { x: 38.71, y: 0, w: 158.34, h: 419.75 },
     shadow: { x: 0, y: 408.28, w: 236.15, h: 28.67 },
@@ -52,6 +59,9 @@ const figures: Figure[] = [
     alt: "Model in a casual tee and relaxed grey pants",
     layer: "far",
     depth: 7,
+    dir: 1,
+    spread: 6,
+    pf: 5,
     group: { x: 1086.28, y: 47, w: 236.15, h: 436.95 },
     model: { x: 38.93, y: 0, w: 158.34, h: 419.75 },
     shadow: { x: 0, y: 408.28, w: 236.15, h: 28.67 },
@@ -63,6 +73,9 @@ const figures: Figure[] = [
     alt: "Model in a dark striped polo sweater and jeans",
     layer: "mid",
     depth: 4,
+    dir: -1,
+    spread: 3,
+    pf: 9,
     priority: true,
     group: { x: 231.31, y: 23.96, w: 267.03, h: 492.24 },
     model: { x: 34.1, y: 0, w: 192, h: 473 },
@@ -75,6 +88,9 @@ const figures: Figure[] = [
     alt: "Model in an olive jacket with sunglasses and cargo pants",
     layer: "mid",
     depth: 4,
+    dir: 1,
+    spread: 3,
+    pf: 9,
     priority: true,
     group: { x: 823.87, y: 22.12, w: 267.03, h: 494.09 },
     model: { x: 33.13, y: 0, w: 192, h: 473 },
@@ -87,6 +103,10 @@ const figures: Figure[] = [
     alt: "Model in a brown knit sweater and beige wide-leg pants",
     layer: "center",
     depth: 0,
+    dir: 0,
+    spread: 0,
+    pf: 14,
+    grow: 1.06,
     priority: true,
     group: { x: 516.99, y: 0, w: 288.45, h: 533.71 },
     model: { x: 46.01, y: 0, w: 195, h: 512 },
@@ -95,16 +115,18 @@ const figures: Figure[] = [
 ];
 
 // পেছনের ঝাপসা মডেল (Figma: blur 8px)
-const backs: { id: string; src: string; box: Box }[] = [
+const backs: { id: string; src: string; box: Box; dir: -1 | 1 }[] = [
   {
     id: "back-left",
     src: "/images/hero/back-left.png",
     box: { x: 151, y: 94, w: 123, h: 325 },
+    dir: -1,
   },
   {
     id: "back-right",
     src: "/images/hero/back-right.png",
     box: { x: 1041, y: 94, w: 123, h: 325 },
+    dir: 1,
   },
 ];
 
@@ -148,72 +170,223 @@ export default function HeroModels() {
   }, []);
 
   useGSAP(
-    () => {
+    (_context, contextSafe) => {
       const root = rootRef.current;
-      if (!root) return;
+      const stage = stageRef.current;
+      if (!root || !stage) return;
+      // Reduced-motion: কোনো animation নয়, সব মডেল সোজা দেখা যাবে
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       // গুরুত্বপূর্ণ: string selector এর বদলে সরাসরি element ধরা হচ্ছে.
       // (Preloader এর event থেকে animation চললে GSAP ভুল scope এ খুঁজত)
       const q = gsap.utils.selector(root);
+      const all = (sel: string) => q(sel) as HTMLElement[];
 
-      // শুরুর অবস্থা: নিচে, অদৃশ্য
-      gsap.set(q(".fig-in"), {
-        autoAlpha: 0,
-        y: 90,
-        scale: 0.94,
-        transformOrigin: "50% 100%",
+      const zoom = all(".stage-zoom")[0];
+      const frontIn = all(".fig-front .fig-in");
+      const frontPtr = all(".fig-front .fig-ptr");
+      const backIn = all(".fig-back .fig-in");
+      const masks = all(".fig-mask");
+      const ptrs = all(".fig-ptr");
+      const shadows = all(".fig-shadow");
+      const card = all(".card-in");
+      const layer = (name: string) => (sel: string) =>
+        all(`.fig-${name} ${sel}`);
+      const center = layer("center");
+      const mid = layer("mid");
+      const far = layer("far");
+
+      /* ---------- শুরুর অবস্থা ---------- */
+      // মডেলরা "মেঝের" নিচে লুকিয়ে থাকে (mask এর ভেতরে), পরে উঠে আসে
+      gsap.set(frontIn, { yPercent: 108, autoAlpha: 0 });
+      gsap.set(backIn, { autoAlpha: 0, y: 50 });
+      gsap.set(shadows, { autoAlpha: 0, scaleX: 0.4 });
+      // পাশের মডেলরা একটু বাইরে থেকে মাঝের দিকে জড়ো হবে
+      frontPtr.forEach((el) => {
+        const dir = Number(el.dataset.dir);
+        const out = Number(el.dataset.out);
+        gsap.set(el, { x: dir * out });
       });
-      gsap.set(q(".fig-shadow"), { autoAlpha: 0, scaleX: 0.5 });
-      gsap.set(q(".card-in"), {
+      gsap.set(card, {
         autoAlpha: 0,
-        y: 30,
-        scale: 0.96,
+        x: 44,
+        y: 18,
         transformOrigin: "0% 50%",
       });
+      gsap.set(masks, { transformOrigin: "50% 100%" });
+      // পুরো দৃশ্য সামান্য কাছ থেকে শুরু হয়ে ধীরে পিছিয়ে আসে (camera pull-back)
+      gsap.set(zoom, { scale: 1.1, transformOrigin: "50% 85%" });
 
+      /* ---------- Interaction (entrance শেষে চালু) ---------- */
+      let teardown: (() => void) | null = null;
+
+      // contextSafe: timeline শেষে চলা কোডও একই GSAP scope এ চলে (নইলে "Invalid scope" warning আসে)
+      const enableInteractions = contextSafe!(() => {
+        const s = () => stage.clientWidth / W; // stage কতটা ছোট/বড় (px মাপার জন্য)
+        const cleanups: (() => void)[] = [];
+
+        const finePointer = window.matchMedia(
+          "(hover: hover) and (pointer: fine)",
+        ).matches;
+
+        if (finePointer) {
+          // 1) Mouse parallax: কাছের স্তর বেশি, দূরের স্তর কম নড়ে
+          const movers = ptrs.map((el) => ({
+            f: Number(el.dataset.pf),
+            x: gsap.quickTo(el, "x", { duration: 1, ease: "power3.out" }),
+            y: gsap.quickTo(el, "y", { duration: 1, ease: "power3.out" }),
+          }));
+          const onMove = (e: PointerEvent) => {
+            const r = root.getBoundingClientRect();
+            const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            const k = s();
+            movers.forEach((m) => {
+              m.x(-nx * m.f * k);
+              m.y(-ny * m.f * 0.35 * k);
+            });
+          };
+          const onLeave = () =>
+            movers.forEach((m) => {
+              m.x(0);
+              m.y(0);
+            });
+          root.addEventListener("pointermove", onMove, { passive: true });
+          root.addEventListener("pointerleave", onLeave);
+          cleanups.push(() => {
+            root.removeEventListener("pointermove", onMove);
+            root.removeEventListener("pointerleave", onLeave);
+          });
+
+          // 2) Spotlight: যে মডেলের উপর মাউস, সে সামান্য বড় হয়, বাকিরা হালকা হয়ে যায়
+          const focus = (hit: HTMLElement | null) =>
+            masks.forEach((m) =>
+              gsap.to(m, {
+                opacity: !hit || m === hit ? 1 : 0.5,
+                scale: hit ? (m === hit ? 1.03 : 0.985) : 1,
+                duration: 0.6,
+                ease: "power3.out",
+                overwrite: "auto",
+              }),
+            );
+          // scroll চলার সময় মডেল মাউসের নিচ দিয়ে সরে গেলে spotlight চালু হবে না
+          let lastScroll = 0;
+          const onScroll = () => {
+            lastScroll = performance.now();
+            focus(null);
+          };
+          window.addEventListener("scroll", onScroll, { passive: true });
+          cleanups.push(() => window.removeEventListener("scroll", onScroll));
+
+          masks.forEach((m) => {
+            const enter = () => {
+              if (performance.now() - lastScroll > 250) focus(m);
+            };
+            const out = () => focus(null);
+            m.addEventListener("pointerenter", enter);
+            m.addEventListener("pointerleave", out);
+            cleanups.push(() => {
+              m.removeEventListener("pointerenter", enter);
+              m.removeEventListener("pointerleave", out);
+            });
+          });
+        } else {
+          // Touch (mobile/tablet): নিজে নিজে খুব ধীরে ভেসে চলে, তাই স্থির মনে হয় না.
+          // স্ক্রিনের বাইরে গেলে থেমে যায় (ব্যাটারি/গতি বাঁচাতে)
+          const k = s();
+          const drift = ptrs.map((el, i) =>
+            gsap.to(el, {
+              x: (i % 2 === 0 ? 1 : -1) * Number(el.dataset.pf) * 1.4 * k,
+              y: (i % 3 === 0 ? -1 : 1) * Number(el.dataset.pf) * 0.25 * k,
+              duration: 4.2 + (i % 4) * 0.7,
+              ease: "sine.inOut",
+              yoyo: true,
+              repeat: -1,
+            }),
+          );
+          const st = ScrollTrigger.create({
+            trigger: root,
+            start: "top bottom",
+            end: "bottom top",
+            onToggle: (self) =>
+              drift.forEach((t) => (self.isActive ? t.play() : t.pause())),
+          });
+          cleanups.push(() => {
+            st.kill();
+            drift.forEach((t) => t.kill());
+          });
+        }
+
+        teardown = () => cleanups.forEach((fn) => fn());
+      });
+
+      /* ---------- Entrance ---------- */
       let played = false;
       const play = () => {
         if (played) return;
         played = true;
 
         gsap
-          .timeline({ defaults: { ease: "power4.out" } })
+          .timeline({
+            defaults: { ease: "expo.out" },
+            onComplete: enableInteractions,
+          })
+          // camera pull-back
+          .to(zoom, { scale: 1, duration: 2.8 }, 0)
+          // মডেলরা মেঝে থেকে উঠে আসে: মাঝের জন প্রথমে, তারপর বাইরের দিকে
           .to(
-            q(".fig-center .fig-in"),
-            { autoAlpha: 1, y: 0, scale: 1, duration: 1.3 },
-            0,
+            center(".fig-in"),
+            { yPercent: 0, autoAlpha: 1, duration: 1.5 },
+            0.1,
           )
           .to(
-            q(".fig-mid .fig-in"),
-            { autoAlpha: 1, y: 0, scale: 1, duration: 1.3, stagger: 0.12 },
-            0.15,
+            mid(".fig-in"),
+            { yPercent: 0, autoAlpha: 1, duration: 1.5, stagger: 0.1 },
+            0.25,
           )
           .to(
-            q(".fig-far .fig-in"),
-            { autoAlpha: 1, y: 0, scale: 1, duration: 1.3, stagger: 0.12 },
-            0.32,
+            far(".fig-in"),
+            { yPercent: 0, autoAlpha: 1, duration: 1.5, stagger: 0.1 },
+            0.4,
           )
+          // পাশের মডেলরা মাঝের দিকে জড়ো হয়
+          .to(mid(".fig-ptr"), { x: 0, duration: 1.9, stagger: 0.1 }, 0.25)
+          .to(far(".fig-ptr"), { x: 0, duration: 1.9, stagger: 0.1 }, 0.4)
+          // পেছনের ঝাপসা মডেল ধীরে ফুটে ওঠে
           .to(
-            q(".fig-back .fig-in"),
-            { autoAlpha: 1, y: 0, scale: 1, duration: 1.4, stagger: 0.12 },
-            0.45,
+            backIn,
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 1.6,
+              stagger: 0.12,
+              ease: "power3.out",
+            },
+            0.65,
           )
+          // মেঝের ছায়া ছড়িয়ে পড়ে
           .to(
-            q(".fig-shadow"),
+            shadows,
             {
               autoAlpha: 1,
               scaleX: 1,
-              duration: 1.2,
+              duration: 1.4,
               stagger: 0.06,
               ease: "power3.out",
             },
-            0.3,
+            0.4,
           )
+          // সবশেষে "In this look" কার্ড ডান দিক থেকে ভেসে আসে
           .to(
-            q(".card-in"),
-            { autoAlpha: 1, y: 0, scale: 1, duration: 1.1, ease: "power3.out" },
-            0.95,
+            card,
+            {
+              autoAlpha: 1,
+              x: 0,
+              y: 0,
+              duration: 1.2,
+              ease: "power3.out",
+            },
+            1.2,
           );
       };
 
@@ -221,12 +394,15 @@ export default function HeroModels() {
       window.addEventListener("preloader:reveal", play, { once: true });
       const fallback = gsap.delayedCall(7, play);
 
-      // Scroll parallax: শুধু transform, তাই lag নেই
-      (q(".fig") as HTMLElement[]).forEach((el) => {
+      /* ---------- Scroll: parallax + পাশে ছড়ানো + মাঝের মডেল বড় হওয়া ---------- */
+      all(".fig").forEach((el) => {
         const depth = Number(el.dataset.depth);
-        if (!depth) return;
-        gsap.to(el, {
+        const dir = Number(el.dataset.dir);
+        const spread = Number(el.dataset.spread);
+        const grow = Number(el.dataset.grow);
+        const vars: gsap.TweenVars = {
           yPercent: -depth,
+          xPercent: dir * spread,
           ease: "none",
           scrollTrigger: {
             trigger: root,
@@ -234,12 +410,18 @@ export default function HeroModels() {
             end: "bottom top",
             scrub: true,
           },
-        });
+        };
+        if (grow) {
+          vars.scale = grow;
+          gsap.set(el, { transformOrigin: "50% 100%" });
+        }
+        gsap.to(el, vars);
       });
 
       return () => {
         window.removeEventListener("preloader:reveal", play);
         fallback.kill();
+        teardown?.();
       };
     },
     { scope: rootRef },
@@ -253,96 +435,117 @@ export default function HeroModels() {
         ref={stageRef}
         className="relative left-1/2 aspect-[1322.43/533.71] w-[900px] -translate-x-1/2 sm:w-[1000px] md:w-[1200px] lg:w-full lg:max-w-[1322.43px]"
       >
-        {/* পেছনের ঝাপসা মডেল */}
-        {backs.map((b) => (
-          <div
-            key={b.id}
-            className="fig fig-back absolute will-change-transform"
-            data-depth={10}
-            style={{
-              left: pct(b.box.x, W),
-              top: pct(b.box.y, H),
-              width: pct(b.box.w, W),
-              height: pct(b.box.h, H),
-            }}
-          >
-            <div className="fig-in absolute inset-0 blur-[5px] lg:blur-[8px]">
-              <Image
-                src={b.src}
-                alt=""
-                fill
-                sizes={sizesFor(b.box.w)}
-                className="select-none object-contain"
-                draggable={false}
-              />
-            </div>
-          </div>
-        ))}
-
-        {/* সামনের মডেল (দূর থেকে কাছে: far → mid → center) */}
-        {figures.map((f) => (
-          <div
-            key={f.id}
-            className={`fig fig-${f.layer} absolute will-change-transform`}
-            data-depth={f.depth}
-            style={{
-              left: pct(f.group.x, W),
-              top: pct(f.group.y, H),
-              width: pct(f.group.w, W),
-              height: pct(f.group.h, H),
-            }}
-          >
-            {/* নিচের ঝাপসা ছায়া (Figma: #E8E8E8, blur 14px) */}
+        {/* এই wrapper টা camera pull-back এর scale ধরে */}
+        <div className="stage-zoom absolute inset-0">
+          {/* পেছনের ঝাপসা মডেল */}
+          {backs.map((b) => (
             <div
-              className="fig-shadow absolute rounded-full bg-[#E8E8E8] blur-[10px] lg:blur-[14px]"
+              key={b.id}
+              className="fig fig-back absolute will-change-transform"
+              data-depth={10}
+              data-dir={b.dir}
+              data-spread={4}
               style={{
-                left: pct(f.shadow.x, f.group.w),
-                top: pct(f.shadow.y, f.group.h),
-                width: pct(f.shadow.w, f.group.w),
-                height: pct(f.shadow.h, f.group.h),
-              }}
-            />
-            <div
-              className="fig-in absolute"
-              style={{
-                left: pct(f.model.x, f.group.w),
-                top: pct(f.model.y, f.group.h),
-                width: pct(f.model.w, f.group.w),
-                height: pct(f.model.h, f.group.h),
+                left: pct(b.box.x, W),
+                top: pct(b.box.y, H),
+                width: pct(b.box.w, W),
+                height: pct(b.box.h, H),
               }}
             >
-              <Image
-                src={f.src}
-                alt={f.alt}
-                fill
-                priority={f.priority}
-                sizes={sizesFor(f.model.w)}
-                className="select-none object-contain"
-                draggable={false}
-              />
+              <div className="fig-ptr absolute inset-0" data-pf={3}>
+                <div className="fig-in absolute inset-0 blur-[5px] lg:blur-[8px]">
+                  <Image
+                    src={b.src}
+                    alt=""
+                    fill
+                    sizes={sizesFor(b.box.w)}
+                    className="select-none object-contain"
+                    draggable={false}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
 
-        {/* "In this look" কার্ড (সবার উপরে) */}
-        <div
-          className="absolute"
-          style={{
-            left: pct(CARD.x, W),
-            top: pct(CARD.y, H),
-            width: pct(CARD.w, W),
-            height: pct(CARD.h, H),
-          }}
-        >
-          <div className="card-in">
+          {/* সামনের মডেল (দূর থেকে কাছে: far → mid → center) */}
+          {figures.map((f) => (
             <div
+              key={f.id}
+              className={`fig fig-front fig-${f.layer} absolute will-change-transform`}
+              data-depth={f.depth}
+              data-dir={f.dir}
+              data-spread={f.spread}
+              data-grow={f.grow ?? 0}
               style={{
-                width: CARD.w,
-                transform: "scale(var(--k, 0.68))",
-                transformOrigin: "top left",
+                left: pct(f.group.x, W),
+                top: pct(f.group.y, H),
+                width: pct(f.group.w, W),
+                height: pct(f.group.h, H),
               }}
             >
-              <LookCard />
+              {/* mouse parallax / ভেসে চলা / জড়ো হওয়ার স্তর */}
+              <div
+                className="fig-ptr absolute inset-0"
+                data-pf={f.pf}
+                data-dir={f.dir}
+                data-out={f.layer === "far" ? 90 : f.layer === "mid" ? 55 : 0}
+              >
+                {/* নিচের ঝাপসা ছায়া (Figma: #E8E8E8, blur 14px) */}
+                <div
+                  className="fig-shadow absolute rounded-full bg-[#E8E8E8] blur-[10px] lg:blur-[14px]"
+                  style={{
+                    left: pct(f.shadow.x, f.group.w),
+                    top: pct(f.shadow.y, f.group.h),
+                    width: pct(f.shadow.w, f.group.w),
+                    height: pct(f.shadow.h, f.group.h),
+                  }}
+                />
+                {/* mask: মডেল এর পায়ের লাইনের নিচে লুকিয়ে থাকে, তাই "মেঝে থেকে উঠে আসে" মনে হয় */}
+                <div
+                  className="fig-mask absolute overflow-hidden"
+                  style={{
+                    left: pct(f.model.x, f.group.w),
+                    top: pct(f.model.y, f.group.h),
+                    width: pct(f.model.w, f.group.w),
+                    height: pct(f.model.h, f.group.h),
+                  }}
+                >
+                  <div className="fig-in absolute inset-0">
+                    <Image
+                      src={f.src}
+                      alt={f.alt}
+                      fill
+                      priority={f.priority}
+                      sizes={sizesFor(f.model.w)}
+                      className="select-none object-contain"
+                      draggable={false}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* "In this look" কার্ড (সবার উপরে) */}
+          <div
+            className="absolute"
+            style={{
+              left: pct(CARD.x, W),
+              top: pct(CARD.y, H),
+              width: pct(CARD.w, W),
+              height: pct(CARD.h, H),
+            }}
+          >
+            <div className="card-in">
+              <div
+                style={{
+                  width: CARD.w,
+                  transform: "scale(var(--k, 0.68))",
+                  transformOrigin: "top left",
+                }}
+              >
+                <LookCard />
+              </div>
             </div>
           </div>
         </div>
