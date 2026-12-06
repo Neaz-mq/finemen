@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import LookCard from "./LookCard";
+import { LOOKS } from "@/lib/looks";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -13,11 +14,19 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
    Figma এর মাপ (px). সব position % এ বদলে নেওয়া হয়,
    তাই যেকোনো স্ক্রিনে layout একই অনুপাতে থাকে.
    Stage = Figma "Group 2147258200" : 1322.43 × 533.71
+
+   এই ফাইলের কাজ:
+   - Preloader শেষে মডেলরা মেঝে থেকে উঠে আসে
+   - Slider এর slide বদলালে মডেলরা "runway" এর মতো বাঁ দিকে সরে সরে মাঝে আসে,
+     কার্ডের look বদলায়
+   - Desktop এ mouse parallax + spotlight, mobile এ ভেসে চলা, drag/swipe এ look বদল
 ---------------------------------------------------------------- */
 const W = 1322.43;
 const H = 533.71;
+const N = 5; // মডেল / look এর সংখ্যা
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+const mod = (a: number, n = N) => ((a % n) + n) % n;
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -26,112 +35,132 @@ type Figure = {
   src: string;
   alt: string;
   layer: "center" | "mid" | "far";
-  depth: number; // scroll parallax (বেশি = বেশি নড়ে)
-  dir: -1 | 0 | 1; // বাঁ (-1) / মাঝ (0) / ডান (1): scroll এ কোন দিকে ছড়াবে
-  spread: number; // scroll এ পাশে ছড়ানোর পরিমাণ (% এ)
-  pf: number; // mouse parallax এর জোর (px)
-  grow?: number; // scroll শেষে কতটা বড় হবে (শুধু মাঝের মডেল)
   group: Box; // stage এর ভেতরে
   model: Box; // group এর ভেতরে
   shadow: Box; // group এর ভেতরে
   priority?: boolean;
 };
 
+// ক্রম: বাঁ থেকে ডানে (slot 0 → 4). slot 2 = মাঝ
 const figures: Figure[] = [
-  // একদম বাঁয়ের (একটু দূরের)
   {
     id: "far-left",
     src: "/images/hero/model-far-left.png",
     alt: "Model in a white tee and washed wide-leg jeans",
     layer: "far",
-    depth: 7,
-    dir: -1,
-    spread: 6,
-    pf: 5,
     group: { x: 0, y: 47, w: 236.15, h: 436.95 },
     model: { x: 38.71, y: 0, w: 158.34, h: 419.75 },
     shadow: { x: 0, y: 408.28, w: 236.15, h: 28.67 },
   },
-  // একদম ডানের
-  {
-    id: "far-right",
-    src: "/images/hero/model-far-right.png",
-    alt: "Model in a casual tee and relaxed grey pants",
-    layer: "far",
-    depth: 7,
-    dir: 1,
-    spread: 6,
-    pf: 5,
-    group: { x: 1086.28, y: 47, w: 236.15, h: 436.95 },
-    model: { x: 38.93, y: 0, w: 158.34, h: 419.75 },
-    shadow: { x: 0, y: 408.28, w: 236.15, h: 28.67 },
-  },
-  // বাঁয়ের
   {
     id: "left",
     src: "/images/hero/model-left.png",
     alt: "Model in a dark striped polo sweater and jeans",
     layer: "mid",
-    depth: 4,
-    dir: -1,
-    spread: 3,
-    pf: 9,
     priority: true,
     group: { x: 231.31, y: 23.96, w: 267.03, h: 492.24 },
     model: { x: 34.1, y: 0, w: 192, h: 473 },
     shadow: { x: 0, y: 459.83, w: 267.03, h: 32.42 },
   },
-  // ডানের
-  {
-    id: "right",
-    src: "/images/hero/model-right.png",
-    alt: "Model in an olive jacket with sunglasses and cargo pants",
-    layer: "mid",
-    depth: 4,
-    dir: 1,
-    spread: 3,
-    pf: 9,
-    priority: true,
-    group: { x: 823.87, y: 22.12, w: 267.03, h: 494.09 },
-    model: { x: 33.13, y: 0, w: 192, h: 473 },
-    shadow: { x: 0, y: 461.67, w: 267.03, h: 32.42 },
-  },
-  // মাঝের (সবার সামনে)
   {
     id: "center",
     src: "/images/hero/model-center.png",
     alt: "Model in a brown knit sweater and beige wide-leg pants",
     layer: "center",
-    depth: 0,
-    dir: 0,
-    spread: 0,
-    pf: 14,
-    grow: 1.06,
     priority: true,
     group: { x: 516.99, y: 0, w: 288.45, h: 533.71 },
     model: { x: 46.01, y: 0, w: 195, h: 512 },
     shadow: { x: 0, y: 498.7, w: 288.45, h: 35.02 },
   },
+  {
+    id: "right",
+    src: "/images/hero/model-right.png",
+    alt: "Model in an olive jacket with sunglasses and cargo pants",
+    layer: "mid",
+    priority: true,
+    group: { x: 823.87, y: 22.12, w: 267.03, h: 494.09 },
+    model: { x: 33.13, y: 0, w: 192, h: 473 },
+    shadow: { x: 0, y: 461.67, w: 267.03, h: 32.42 },
+  },
+  {
+    id: "far-right",
+    src: "/images/hero/model-far-right.png",
+    alt: "Model in a rust sweater and relaxed grey pants",
+    layer: "far",
+    group: { x: 1086.28, y: 47, w: 236.15, h: 436.95 },
+    model: { x: 38.93, y: 0, w: 158.34, h: 419.75 },
+    shadow: { x: 0, y: 408.28, w: 236.15, h: 28.67 },
+  },
 ];
 
 // পেছনের ঝাপসা মডেল (Figma: blur 8px)
-const backs: { id: string; src: string; box: Box; dir: -1 | 1 }[] = [
+const backs: { id: string; src: string; box: Box }[] = [
   {
     id: "back-left",
     src: "/images/hero/back-left.png",
     box: { x: 151, y: 94, w: 123, h: 325 },
-    dir: -1,
   },
   {
     id: "back-right",
     src: "/images/hero/back-right.png",
     box: { x: 1041, y: 94, w: 123, h: 325 },
-    dir: 1,
   },
 ];
 
 // "In this look" কার্ড: Figma পেজ (763, 302), stage এর শুরু (59, 181) → (704, 121)
 const CARD: Box = { x: 704, y: 121, w: 201, h: 282 };
+
+/* ---------- Slot: মডেল যেখানে দাঁড়াতে পারে (পায়ের মাঝখান + উচ্চতা) ---------- */
+const SLOTS = figures.map((f) => ({
+  x: f.group.x + f.model.x + f.model.w / 2,
+  feet: f.group.y + f.model.y + f.model.h,
+  h: f.model.h,
+}));
+
+// Slot অনুযায়ী scroll/mouse এর effect: কাছের স্তর বেশি নড়ে
+type Fx = {
+  depth: number; // scroll এ কতটা উপরে উঠবে (%)
+  dir: number; // scroll এ কোন দিকে ছড়াবে (-1 বাঁ, 1 ডান)
+  spread: number; // ছড়ানোর পরিমাণ (%)
+  grow: number; // scroll শেষে scale
+  pf: number; // mouse parallax এর জোর (px)
+  z: number; // স্তর (z-index)
+};
+const SLOT_FX: Fx[] = [
+  { depth: 7, dir: -1, spread: 6, grow: 1, pf: 5, z: 6 },
+  { depth: 4, dir: -1, spread: 3, grow: 1, pf: 9, z: 8 },
+  { depth: 0, dir: 0, spread: 0, grow: 1.06, pf: 14, z: 10 },
+  { depth: 4, dir: 1, spread: 3, grow: 1, pf: 9, z: 8 },
+  { depth: 7, dir: 1, spread: 6, grow: 1, pf: 5, z: 6 },
+];
+const BACK_FX: Fx[] = [
+  { depth: 10, dir: -1, spread: 4, grow: 1, pf: 3, z: 1 },
+  { depth: 10, dir: 1, spread: 4, grow: 1, pf: 3, z: 1 },
+];
+
+// মডেল m কে slot s এ নিতে হলে (নিজের জায়গা থেকে) কতটা সরাতে/বড়-ছোট করতে হবে.
+// s = -1 বা 5 মানে স্ক্রিনের বাইরের "অদৃশ্য" slot (runway এর দুই প্রান্ত)
+const poseOf = (m: number, s: number, k: number) => {
+  const home = SLOTS[m];
+  const t =
+    s < 0
+      ? { x: SLOTS[0].x - 250, feet: SLOTS[0].feet - 8, h: SLOTS[0].h * 0.82 }
+      : s > N - 1
+        ? {
+            x: SLOTS[N - 1].x + 250,
+            feet: SLOTS[N - 1].feet - 8,
+            h: SLOTS[N - 1].h * 0.82,
+          }
+        : SLOTS[s];
+  return {
+    x: (t.x - home.x) * k,
+    y: (t.feet - home.feet) * k,
+    scale: t.h / home.h,
+  };
+};
+
+// slide i এ মডেল m কোন slot এ থাকবে (slide বাড়লে মডেলরা বাঁ দিকে সরে)
+const slotAt = (m: number, i: number) => mod(m - i);
 
 /* ছবি যেন স্ক্রিন অনুযায়ী ঠিক মাপে লোড হয় (গতির জন্য).
    Stage এর চওড়া: <640 → 900px, sm → 1000, md → 1200, lg+ → স্ক্রিন (max 1322) */
@@ -146,9 +175,21 @@ const sizesFor = (w: number) => {
   ].join(", ");
 };
 
+type Ent = {
+  fig: HTMLElement;
+  eff: Omit<Fx, "z">;
+  dr: { x: number; y: number }; // mobile এ ভেসে চলার দূরত্ব
+  sy: (v: number) => void;
+  sx: (v: number) => void;
+  ss: (v: number) => void;
+  px: (v: number) => void;
+  py: (v: number) => void;
+};
+
 export default function HeroModels() {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0); // কোন look এর কার্ড দেখা যাচ্ছে
 
   // কার্ডের scale: stage যত ছোট-বড় হয়, কার্ডও সমান অনুপাতে হয় (--k).
   // একদম ছোট মোবাইলে লেখা যেন পড়া যায় তাই সামান্য বাড়ানো হয়.
@@ -173,41 +214,151 @@ export default function HeroModels() {
     (_context, contextSafe) => {
       const root = rootRef.current;
       const stage = stageRef.current;
-      if (!root || !stage) return;
-      // Reduced-motion: কোনো animation নয়, সব মডেল সোজা দেখা যাবে
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (!root || !stage || !contextSafe) return;
+      // contextSafe: event/timeline callback এর ভেতরের GSAP কাজও একই scope এ চলে
+      const safe = contextSafe;
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
 
       // গুরুত্বপূর্ণ: string selector এর বদলে সরাসরি element ধরা হচ্ছে.
-      // (Preloader এর event থেকে animation চললে GSAP ভুল scope এ খুঁজত)
       const q = gsap.utils.selector(root);
       const all = (sel: string) => q(sel) as HTMLElement[];
 
       const zoom = all(".stage-zoom")[0];
+      const figEl = all(".fig-front"); // ক্রম = slot 0..4
+      const slotEl = all(".fig-slot");
+      const ptrFront = all(".fig-front .fig-ptr");
       const frontIn = all(".fig-front .fig-in");
-      const frontPtr = all(".fig-front .fig-ptr");
+      const backFig = all(".fig-back");
+      const backPtr = all(".fig-back .fig-ptr");
       const backIn = all(".fig-back .fig-in");
       const masks = all(".fig-mask");
-      const ptrs = all(".fig-ptr");
       const shadows = all(".fig-shadow");
-      const card = all(".card-in");
-      const layer = (name: string) => (sel: string) =>
-        all(`.fig-${name} ${sel}`);
-      const center = layer("center");
-      const mid = layer("mid");
-      const far = layer("far");
+      const cardIn = all(".card-in");
+      const cards = all(".look-card");
 
-      /* ---------- শুরুর অবস্থা ---------- */
+      let k = stage.clientWidth / W;
+
+      /* ---------- scroll + mouse + ভেসে চলা: সব এক জায়গায় ---------- */
+      const mk = (fig: HTMLElement, ptr: HTMLElement, fx: Fx): Ent => ({
+        fig,
+        eff: {
+          depth: fx.depth,
+          dir: fx.dir,
+          spread: fx.spread,
+          grow: fx.grow,
+          pf: fx.pf,
+        },
+        dr: { x: 0, y: 0 },
+        sy: gsap.quickSetter(fig, "yPercent") as (v: number) => void,
+        sx: gsap.quickSetter(fig, "xPercent") as (v: number) => void,
+        ss: gsap.quickSetter(fig, "scale") as (v: number) => void,
+        px: gsap.quickSetter(ptr, "x", "px") as (v: number) => void,
+        py: gsap.quickSetter(ptr, "y", "px") as (v: number) => void,
+      });
+      const ents: Ent[] = [
+        ...figEl.map((f, m) => mk(f, ptrFront[m], SLOT_FX[slotAt(m, 0)])),
+        ...backFig.map((f, b) => mk(f, backPtr[b], BACK_FX[b])),
+      ];
+      gsap.set([...figEl, ...backFig], { transformOrigin: "50% 100%" });
+
+      let prog = 0; // scroll progress (0 → 1)
+      const mouse = { x: 0, y: 0 };
+      const tgt = { x: 0, y: 0 };
+
+      const render = () => {
+        ents.forEach((e) => {
+          const { depth, dir, spread, grow, pf } = e.eff;
+          e.sy(-depth * prog);
+          e.sx(dir * spread * prog);
+          e.ss(1 + (grow - 1) * prog);
+          e.px(-mouse.x * pf * k + e.dr.x);
+          e.py(-mouse.y * pf * 0.35 * k + e.dr.y);
+        });
+      };
+
+      const st = ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom top",
+        onUpdate: (self) => {
+          prog = self.progress;
+          render();
+        },
+      });
+      prog = st.progress;
+
+      // mouse এর নড়া মসৃণ করা (শুধু নড়ার সময় ticker চলে)
+      let ticking = false;
+      const tick = () => {
+        const f = 1 - Math.pow(0.88, gsap.ticker.deltaRatio());
+        mouse.x += (tgt.x - mouse.x) * f;
+        mouse.y += (tgt.y - mouse.y) * f;
+        const settled =
+          Math.abs(tgt.x - mouse.x) < 0.0008 &&
+          Math.abs(tgt.y - mouse.y) < 0.0008;
+        if (settled) {
+          mouse.x = tgt.x;
+          mouse.y = tgt.y;
+          gsap.ticker.remove(tick);
+          ticking = false;
+        }
+        render();
+      };
+      const kick = () => {
+        if (!ticking) {
+          ticking = true;
+          gsap.ticker.add(tick);
+        }
+      };
+
+      /* ---------- অবস্থা বসানো (animation ছাড়া) ---------- */
+      let cur = 0; // এখন কোন look
+      const slotNow = [0, 1, 2, 3, 4].map((m) => slotAt(m, 0)); // মডেল m এর slot
+
+      const placeInstant = (i: number) => {
+        for (let m = 0; m < N; m++) {
+          const s = slotAt(m, i);
+          slotNow[m] = s;
+          gsap.set(slotEl[m], { ...poseOf(m, s, k), autoAlpha: 1 });
+          gsap.set(figEl[m], { zIndex: SLOT_FX[s].z });
+          const { z: _z, ...rest } = SLOT_FX[s];
+          void _z;
+          Object.assign(ents[m].eff, rest);
+        }
+        cards.forEach((c, n) => {
+          gsap.set(c, { autoAlpha: n === i ? 1 : 0, y: 0 });
+          gsap.set(c.querySelectorAll("[data-row]"), { autoAlpha: 1, y: 0 });
+        });
+        cur = i;
+        setActive(i);
+        render();
+      };
+
+      // Reduced-motion: কোনো animation নয়, শুধু slide বদলালে সোজা বদলে যায়
+      if (reduce) {
+        const onSlideInstant = safe((e: Event) => {
+          const idx = (e as CustomEvent<{ index: number }>).detail.index;
+          if (idx !== cur) placeInstant(idx);
+        });
+        window.addEventListener("hero:slide", onSlideInstant);
+        return () => {
+          st.kill();
+          window.removeEventListener("hero:slide", onSlideInstant);
+        };
+      }
+
+      /* ---------- শুরুর অবস্থা (entrance এর আগে) ---------- */
       // মডেলরা "মেঝের" নিচে লুকিয়ে থাকে (mask এর ভেতরে), পরে উঠে আসে
       gsap.set(frontIn, { yPercent: 108, autoAlpha: 0 });
       gsap.set(backIn, { autoAlpha: 0, y: 50 });
       gsap.set(shadows, { autoAlpha: 0, scaleX: 0.4 });
-      // পাশের মডেলরা একটু বাইরে থেকে মাঝের দিকে জড়ো হবে
-      frontPtr.forEach((el) => {
-        const dir = Number(el.dataset.dir);
-        const out = Number(el.dataset.out);
-        gsap.set(el, { x: dir * out });
-      });
-      gsap.set(card, {
+      // পাশের মডেলরা বাইরে থেকে মাঝের দিকে জড়ো হবে
+      const OUT = [90, 55, 0, 55, 90];
+      const OUT_DIR = [-1, -1, 0, 1, 1];
+      slotEl.forEach((el, m) => gsap.set(el, { x: OUT_DIR[m] * OUT[m] * k }));
+      gsap.set(cardIn, {
         autoAlpha: 0,
         x: 44,
         y: 18,
@@ -217,48 +368,212 @@ export default function HeroModels() {
       // পুরো দৃশ্য সামান্য কাছ থেকে শুরু হয়ে ধীরে পিছিয়ে আসে (camera pull-back)
       gsap.set(zoom, { scale: 1.1, transformOrigin: "50% 85%" });
 
+      /* ---------- Look বদল: runway এর মতো মডেলরা সরে ---------- */
+      let ready = false;
+      let busy = false;
+      let pending: number | null = null;
+      let tl: gsap.core.Timeline | null = null;
+
+      const goTo = safe((target: number) => {
+        if (!ready || busy) {
+          pending = target; // এখন ব্যস্ত, শেষ হলে এটায় যাবে
+          return;
+        }
+        if (target === cur) return;
+        busy = true;
+        pending = null;
+
+        // সবচেয়ে ছোট পথ (-2..2 ধাপ)
+        let d = mod(target - cur);
+        if (d > 2) d -= N;
+        const delta = -d; // slide বাড়লে মডেলরা বাঁ দিকে (slot কমে)
+        const from = cur;
+        cur = target;
+
+        const t = gsap.timeline({
+          onComplete: safe(() => {
+            busy = false;
+            const p = pending;
+            pending = null;
+            if (p !== null && p !== cur) goTo(p);
+          }),
+        });
+        tl = t;
+
+        for (let m = 0; m < N; m++) {
+          const a = slotNow[m];
+          const b = a + delta;
+          const wrap = b < 0 || b > N - 1; // স্ক্রিনের প্রান্ত পার হয়ে ওপারে আসবে
+          const real = mod(b);
+          const fx = SLOT_FX[real];
+          const el = slotEl[m];
+
+          if (!wrap) {
+            t.to(
+              el,
+              {
+                ...poseOf(m, real, k),
+                duration: 1.25,
+                ease: "power4.inOut",
+              },
+              0.05 * Math.abs(real - 2),
+            );
+          } else {
+            const exitS = b < 0 ? -1 : N;
+            const enterS = b < 0 ? N : -1;
+            t.to(
+              el,
+              {
+                ...poseOf(m, exitS, k),
+                autoAlpha: 0,
+                duration: 0.55,
+                ease: "power2.in",
+              },
+              0,
+            );
+            t.set(el, { ...poseOf(m, enterS, k) }, 0.56);
+            t.to(
+              el,
+              {
+                ...poseOf(m, real, k),
+                autoAlpha: 1,
+                duration: 0.85,
+                ease: "power3.out",
+              },
+              0.6,
+            );
+          }
+
+          t.set(figEl[m], { zIndex: fx.z }, 0.5);
+          t.to(
+            ents[m].eff,
+            {
+              depth: fx.depth,
+              dir: fx.dir,
+              spread: fx.spread,
+              grow: fx.grow,
+              pf: fx.pf,
+              duration: 1.2,
+              ease: "power2.inOut",
+              onUpdate: m === 0 ? render : undefined,
+            },
+            0,
+          );
+          slotNow[m] = real;
+        }
+
+        // কার্ডের look বদল: পুরোনো সারিগুলো উঠে মিলিয়ে যায়, নতুনগুলো একে একে নামে
+        const oldRows = cards[from].querySelectorAll("[data-row]");
+        const newRows = cards[target].querySelectorAll("[data-row]");
+        t.to(
+          oldRows,
+          {
+            autoAlpha: 0,
+            y: -10,
+            duration: 0.3,
+            stagger: 0.04,
+            ease: "power2.in",
+          },
+          0,
+        );
+        t.set(cards[from], { autoAlpha: 0 }, 0.45);
+        t.call(() => setActive(target), undefined, 0.45);
+        t.set(newRows, { autoAlpha: 0, y: 16 }, 0.58);
+        t.set(cards[target], { autoAlpha: 1 }, 0.6);
+        t.to(
+          newRows,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.7,
+            stagger: 0.07,
+            ease: "power3.out",
+          },
+          0.62,
+        );
+
+        // পেছনের ঝাপসা মডেল একটু দেরিতে সরে (depth এর অনুভূতি)
+        t.to(backIn, { x: delta * 26, duration: 0.5, ease: "power2.out" }, 0);
+        t.to(backIn, { x: 0, duration: 1.3, ease: "power3.out" }, 0.5);
+
+        // camera এর হালকা ধাক্কা
+        t.to(zoom, { scale: 1.025, duration: 0.6, ease: "power2.out" }, 0);
+        t.to(zoom, { scale: 1, duration: 1.2, ease: "expo.out" }, 0.6);
+      });
+
+      const onSlide = safe((e: Event) => {
+        goTo((e as CustomEvent<{ index: number }>).detail.index);
+      });
+      window.addEventListener("hero:slide", onSlide);
+
       /* ---------- Interaction (entrance শেষে চালু) ---------- */
       let teardown: (() => void) | null = null;
 
-      // contextSafe: timeline শেষে চলা কোডও একই GSAP scope এ চলে (নইলে "Invalid scope" warning আসে)
-      const enableInteractions = contextSafe!(() => {
-        const s = () => stage.clientWidth / W; // stage কতটা ছোট/বড় (px মাপার জন্য)
+      const enableInteractions = safe(() => {
         const cleanups: (() => void)[] = [];
-
         const finePointer = window.matchMedia(
           "(hover: hover) and (pointer: fine)",
         ).matches;
 
+        // স্ক্রিন ছোট-বড় হলে মডেলদের জায়গা আবার বসানো
+        const ro = new ResizeObserver(() => {
+          k = stage.clientWidth / W;
+          if (!busy) placeInstant(cur);
+          else render();
+        });
+        ro.observe(stage);
+        cleanups.push(() => ro.disconnect());
+
+        // Drag / swipe: বাঁয়ে টানলে পরের look, ডানে টানলে আগের look
+        let sx = 0;
+        let sy = 0;
+        let down = false;
+        const onDown = (e: PointerEvent) => {
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          down = true;
+          sx = e.clientX;
+          sy = e.clientY;
+        };
+        const onUp = (e: PointerEvent) => {
+          if (!down) return;
+          down = false;
+          const dx = e.clientX - sx;
+          const dy = e.clientY - sy;
+          if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            window.dispatchEvent(
+              new CustomEvent("hero:go", { detail: { dir: dx < 0 ? 1 : -1 } }),
+            );
+          }
+        };
+        stage.addEventListener("pointerdown", onDown);
+        window.addEventListener("pointerup", onUp);
+        cleanups.push(() => {
+          stage.removeEventListener("pointerdown", onDown);
+          window.removeEventListener("pointerup", onUp);
+        });
+
         if (finePointer) {
-          // 1) Mouse parallax: কাছের স্তর বেশি, দূরের স্তর কম নড়ে
-          const movers = ptrs.map((el) => ({
-            f: Number(el.dataset.pf),
-            x: gsap.quickTo(el, "x", { duration: 1, ease: "power3.out" }),
-            y: gsap.quickTo(el, "y", { duration: 1, ease: "power3.out" }),
-          }));
+          // Mouse parallax: কাছের স্তর বেশি, দূরের স্তর কম নড়ে
           const onMove = (e: PointerEvent) => {
             const r = root.getBoundingClientRect();
-            const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-            const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-            const k = s();
-            movers.forEach((m) => {
-              m.x(-nx * m.f * k);
-              m.y(-ny * m.f * 0.35 * k);
-            });
+            tgt.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+            tgt.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            kick();
           };
-          const onLeave = () =>
-            movers.forEach((m) => {
-              m.x(0);
-              m.y(0);
-            });
+          const onLeave = () => {
+            tgt.x = 0;
+            tgt.y = 0;
+            kick();
+          };
           root.addEventListener("pointermove", onMove, { passive: true });
           root.addEventListener("pointerleave", onLeave);
           cleanups.push(() => {
             root.removeEventListener("pointermove", onMove);
             root.removeEventListener("pointerleave", onLeave);
+            gsap.ticker.remove(tick);
           });
 
-          // 2) Spotlight: যে মডেলের উপর মাউস, সে সামান্য বড় হয়, বাকিরা হালকা হয়ে যায়
+          // Spotlight: যে মডেলের উপর মাউস, সে সামান্য বড়, বাকিরা হালকা
           const focus = (hit: HTMLElement | null) =>
             masks.forEach((m) =>
               gsap.to(m, {
@@ -269,7 +584,7 @@ export default function HeroModels() {
                 overwrite: "auto",
               }),
             );
-          // scroll চলার সময় মডেল মাউসের নিচ দিয়ে সরে গেলে spotlight চালু হবে না
+          // scroll বা look বদলের সময় spotlight চালু হবে না
           let lastScroll = 0;
           const onScroll = () => {
             lastScroll = performance.now();
@@ -280,7 +595,7 @@ export default function HeroModels() {
 
           masks.forEach((m) => {
             const enter = () => {
-              if (performance.now() - lastScroll > 250) focus(m);
+              if (!busy && performance.now() - lastScroll > 250) focus(m);
             };
             const out = () => focus(null);
             m.addEventListener("pointerenter", enter);
@@ -291,29 +606,37 @@ export default function HeroModels() {
             });
           });
         } else {
-          // Touch (mobile/tablet): নিজে নিজে খুব ধীরে ভেসে চলে, তাই স্থির মনে হয় না.
-          // স্ক্রিনের বাইরে গেলে থেমে যায় (ব্যাটারি/গতি বাঁচাতে)
-          const k = s();
-          const drift = ptrs.map((el, i) =>
-            gsap.to(el, {
-              x: (i % 2 === 0 ? 1 : -1) * Number(el.dataset.pf) * 1.4 * k,
-              y: (i % 3 === 0 ? -1 : 1) * Number(el.dataset.pf) * 0.25 * k,
-              duration: 4.2 + (i % 4) * 0.7,
-              ease: "sine.inOut",
-              yoyo: true,
-              repeat: -1,
-            }),
-          );
-          const st = ScrollTrigger.create({
+          // Touch (mobile/tablet): নিজে নিজে খুব ধীরে ভেসে চলে, স্ক্রিনের বাইরে গেলে থামে
+          const driftTick = () => {
+            const t = gsap.ticker.time;
+            ents.forEach((e, i) => {
+              const sgn = i % 2 === 0 ? 1 : -1;
+              e.dr.x =
+                Math.sin((t / (4.2 + (i % 4) * 0.7)) * Math.PI) *
+                e.eff.pf *
+                1.4 *
+                k *
+                sgn;
+              e.dr.y =
+                Math.sin((t / (5.4 + (i % 3) * 0.9)) * Math.PI) *
+                e.eff.pf *
+                0.25 *
+                k;
+            });
+            render();
+          };
+          const vis = ScrollTrigger.create({
             trigger: root,
             start: "top bottom",
             end: "bottom top",
             onToggle: (self) =>
-              drift.forEach((t) => (self.isActive ? t.play() : t.pause())),
+              self.isActive
+                ? gsap.ticker.add(driftTick)
+                : gsap.ticker.remove(driftTick),
           });
           cleanups.push(() => {
-            st.kill();
-            drift.forEach((t) => t.kill());
+            vis.kill();
+            gsap.ticker.remove(driftTick);
           });
         }
 
@@ -322,36 +645,46 @@ export default function HeroModels() {
 
       /* ---------- Entrance ---------- */
       let played = false;
-      const play = () => {
+      const play = safe(() => {
         if (played) return;
         played = true;
 
         gsap
           .timeline({
             defaults: { ease: "expo.out" },
-            onComplete: enableInteractions,
+            onComplete: safe(() => {
+              ready = true;
+              enableInteractions();
+              const p = pending;
+              pending = null;
+              if (p !== null && p !== cur) goTo(p);
+            }),
           })
           // camera pull-back
           .to(zoom, { scale: 1, duration: 2.8 }, 0)
           // মডেলরা মেঝে থেকে উঠে আসে: মাঝের জন প্রথমে, তারপর বাইরের দিকে
+          .to(frontIn[2], { yPercent: 0, autoAlpha: 1, duration: 1.5 }, 0.1)
           .to(
-            center(".fig-in"),
-            { yPercent: 0, autoAlpha: 1, duration: 1.5 },
-            0.1,
-          )
-          .to(
-            mid(".fig-in"),
+            [frontIn[1], frontIn[3]],
             { yPercent: 0, autoAlpha: 1, duration: 1.5, stagger: 0.1 },
             0.25,
           )
           .to(
-            far(".fig-in"),
+            [frontIn[0], frontIn[4]],
             { yPercent: 0, autoAlpha: 1, duration: 1.5, stagger: 0.1 },
             0.4,
           )
           // পাশের মডেলরা মাঝের দিকে জড়ো হয়
-          .to(mid(".fig-ptr"), { x: 0, duration: 1.9, stagger: 0.1 }, 0.25)
-          .to(far(".fig-ptr"), { x: 0, duration: 1.9, stagger: 0.1 }, 0.4)
+          .to(
+            [slotEl[1], slotEl[3]],
+            { x: 0, duration: 1.9, stagger: 0.1 },
+            0.25,
+          )
+          .to(
+            [slotEl[0], slotEl[4]],
+            { x: 0, duration: 1.9, stagger: 0.1 },
+            0.4,
+          )
           // পেছনের ঝাপসা মডেল ধীরে ফুটে ওঠে
           .to(
             backIn,
@@ -378,7 +711,7 @@ export default function HeroModels() {
           )
           // সবশেষে "In this look" কার্ড ডান দিক থেকে ভেসে আসে
           .to(
-            card,
+            cardIn,
             {
               autoAlpha: 1,
               x: 0,
@@ -388,39 +721,19 @@ export default function HeroModels() {
             },
             1.2,
           );
-      };
+      });
 
       // Preloader শেষ হলে animation শুরু (না এলেও 7 সেকেন্ড পরে নিজে চালু)
       window.addEventListener("preloader:reveal", play, { once: true });
       const fallback = gsap.delayedCall(7, play);
 
-      /* ---------- Scroll: parallax + পাশে ছড়ানো + মাঝের মডেল বড় হওয়া ---------- */
-      all(".fig").forEach((el) => {
-        const depth = Number(el.dataset.depth);
-        const dir = Number(el.dataset.dir);
-        const spread = Number(el.dataset.spread);
-        const grow = Number(el.dataset.grow);
-        const vars: gsap.TweenVars = {
-          yPercent: -depth,
-          xPercent: dir * spread,
-          ease: "none",
-          scrollTrigger: {
-            trigger: root,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        };
-        if (grow) {
-          vars.scale = grow;
-          gsap.set(el, { transformOrigin: "50% 100%" });
-        }
-        gsap.to(el, vars);
-      });
-
       return () => {
         window.removeEventListener("preloader:reveal", play);
+        window.removeEventListener("hero:slide", onSlide);
         fallback.kill();
+        tl?.kill();
+        st.kill();
+        gsap.ticker.remove(tick);
         teardown?.();
       };
     },
@@ -430,29 +743,28 @@ export default function HeroModels() {
   return (
     <div ref={rootRef} className="relative overflow-x-clip">
       {/* Stage: mobile এ বড় করে মাঝখানটা দেখানো হয় (কোণার মডেল কেটে যায়),
-          তাই ছোট স্ক্রিনেও মডেলরা বড় আর আকর্ষণীয় থাকে */}
+          তাই ছোট স্ক্রিনেও মডেলরা বড় আর আকর্ষণীয় থাকে.
+          touch-pan-y: উপর-নিচে স্ক্রল চলবে, আড়াআড়ি টানলে look বদলাবে */}
       <div
         ref={stageRef}
-        className="relative left-1/2 aspect-[1322.43/533.71] w-[900px] -translate-x-1/2 sm:w-[1000px] md:w-[1200px] lg:w-full lg:max-w-[1322.43px]"
+        className="relative left-1/2 aspect-[1322.43/533.71] w-[900px] -translate-x-1/2 touch-pan-y select-none sm:w-[1000px] md:w-[1200px] lg:w-full lg:max-w-[1322.43px]"
       >
         {/* এই wrapper টা camera pull-back এর scale ধরে */}
         <div className="stage-zoom absolute inset-0">
           {/* পেছনের ঝাপসা মডেল */}
-          {backs.map((b) => (
+          {backs.map((b, bi) => (
             <div
               key={b.id}
               className="fig fig-back absolute will-change-transform"
-              data-depth={10}
-              data-dir={b.dir}
-              data-spread={4}
               style={{
                 left: pct(b.box.x, W),
                 top: pct(b.box.y, H),
                 width: pct(b.box.w, W),
                 height: pct(b.box.h, H),
+                zIndex: BACK_FX[bi].z + 1,
               }}
             >
-              <div className="fig-ptr absolute inset-0" data-pf={3}>
+              <div className="fig-ptr absolute inset-0">
                 <div className="fig-in absolute inset-0 blur-[5px] lg:blur-[8px]">
                   <Image
                     src={b.src}
@@ -467,68 +779,69 @@ export default function HeroModels() {
             </div>
           ))}
 
-          {/* সামনের মডেল (দূর থেকে কাছে: far → mid → center) */}
-          {figures.map((f) => (
+          {/* সামনের মডেল (বাঁ থেকে ডানে: slot 0 → 4) */}
+          {figures.map((f, m) => (
             <div
               key={f.id}
-              className={`fig fig-front fig-${f.layer} absolute will-change-transform`}
-              data-depth={f.depth}
-              data-dir={f.dir}
-              data-spread={f.spread}
-              data-grow={f.grow ?? 0}
+              className="fig fig-front absolute will-change-transform"
               style={{
                 left: pct(f.group.x, W),
                 top: pct(f.group.y, H),
                 width: pct(f.group.w, W),
                 height: pct(f.group.h, H),
+                zIndex: SLOT_FX[m].z,
               }}
             >
-              {/* mouse parallax / ভেসে চলা / জড়ো হওয়ার স্তর */}
-              <div
-                className="fig-ptr absolute inset-0"
-                data-pf={f.pf}
-                data-dir={f.dir}
-                data-out={f.layer === "far" ? 90 : f.layer === "mid" ? 55 : 0}
-              >
-                {/* নিচের ঝাপসা ছায়া (Figma: #E8E8E8, blur 14px) */}
+              {/* mouse parallax / ভেসে চলার স্তর */}
+              <div className="fig-ptr absolute inset-0">
+                {/* look বদলে slot এ সরা/বড়-ছোট হওয়ার স্তর (পায়ের মাঝখান থেকে scale) */}
                 <div
-                  className="fig-shadow absolute rounded-full bg-[#E8E8E8] blur-[10px] lg:blur-[14px]"
+                  className="fig-slot absolute inset-0"
                   style={{
-                    left: pct(f.shadow.x, f.group.w),
-                    top: pct(f.shadow.y, f.group.h),
-                    width: pct(f.shadow.w, f.group.w),
-                    height: pct(f.shadow.h, f.group.h),
-                  }}
-                />
-                {/* mask: মডেল এর পায়ের লাইনের নিচে লুকিয়ে থাকে, তাই "মেঝে থেকে উঠে আসে" মনে হয় */}
-                <div
-                  className="fig-mask absolute overflow-hidden"
-                  style={{
-                    left: pct(f.model.x, f.group.w),
-                    top: pct(f.model.y, f.group.h),
-                    width: pct(f.model.w, f.group.w),
-                    height: pct(f.model.h, f.group.h),
+                    transformOrigin: `${pct(f.model.x + f.model.w / 2, f.group.w)} ${pct(f.model.y + f.model.h, f.group.h)}`,
                   }}
                 >
-                  <div className="fig-in absolute inset-0">
-                    <Image
-                      src={f.src}
-                      alt={f.alt}
-                      fill
-                      priority={f.priority}
-                      sizes={sizesFor(f.model.w)}
-                      className="select-none object-contain"
-                      draggable={false}
-                    />
+                  {/* নিচের ঝাপসা ছায়া (Figma: #E8E8E8, blur 14px) */}
+                  <div
+                    className="fig-shadow absolute rounded-full bg-[#E8E8E8] blur-[10px] lg:blur-[14px]"
+                    style={{
+                      left: pct(f.shadow.x, f.group.w),
+                      top: pct(f.shadow.y, f.group.h),
+                      width: pct(f.shadow.w, f.group.w),
+                      height: pct(f.shadow.h, f.group.h),
+                    }}
+                  />
+                  {/* mask: মডেল পায়ের লাইনের নিচে লুকিয়ে থাকে, তাই "মেঝে থেকে উঠে আসে" মনে হয় */}
+                  <div
+                    className="fig-mask absolute overflow-hidden"
+                    style={{
+                      left: pct(f.model.x, f.group.w),
+                      top: pct(f.model.y, f.group.h),
+                      width: pct(f.model.w, f.group.w),
+                      height: pct(f.model.h, f.group.h),
+                    }}
+                  >
+                    <div className="fig-in absolute inset-0">
+                      <Image
+                        src={f.src}
+                        alt={f.alt}
+                        fill
+                        priority={f.priority}
+                        sizes={sizesFor(f.model.w)}
+                        className="select-none object-contain"
+                        draggable={false}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           ))}
 
-          {/* "In this look" কার্ড (সবার উপরে) */}
+          {/* "In this look" কার্ড (সবার উপরে). ৫টা look এর কার্ড একই জায়গায় স্তূপ করা,
+              তাই ছবি আগেই লোড থাকে আর বদলানোর সময় ঝিলিক দেয় না */}
           <div
-            className="absolute"
+            className="absolute z-20"
             style={{
               left: pct(CARD.x, W),
               top: pct(CARD.y, H),
@@ -544,7 +857,20 @@ export default function HeroModels() {
                   transformOrigin: "top left",
                 }}
               >
-                <LookCard />
+                <div className="grid">
+                  {LOOKS.map((look, i) => (
+                    <div
+                      key={look.id}
+                      className="look-card"
+                      aria-hidden={i !== active}
+                      inert={i !== active}
+                      // সবসময় একই মান (active এর উপর নির্ভর করে না), তাই GSAP এর সাথে ঝগড়া হয় না
+                      style={{ gridArea: "1 / 1", opacity: i === 0 ? 1 : 0 }}
+                    >
+                      <LookCard look={look} />
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

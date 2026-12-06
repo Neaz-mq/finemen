@@ -1,15 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { addToCart } from "@/lib/cart";
+import type { Look, LookItem } from "@/lib/looks";
 
 /* ---------------------------------------------------------------
    Figma এর মাপে (px) আঁকা, 201px চওড়া কার্ড.
    স্ক্রিন অনুযায়ী ছোট-বড় করে HeroModels (transform: scale).
-
-   Product ছবির বসানো (46×46 বক্সের ভেতরে):
-   - box দেওয়া থাকলে: Figma র মাপ ও জায়গা অনুযায়ী (ছবি শুধু নিজের মাপে export করা)
-   - box না থাকলে: পুরো বক্স জুড়ে (ছবি আগে থেকেই বক্সের মাপে কাটা)
+   এখন কার্ডের ভেতরের জিনিস (look) prop থেকে আসে: src/lib/looks.ts
 ---------------------------------------------------------------- */
 
 // Figma তে "Look" এর জায়গায় "Lock" আর "Add" এর জায়গায় "All" লেখা ছিল (বানান ভুল).
@@ -22,47 +21,59 @@ const TEXT = {
   cta: "Add Full Look to Cart",
 };
 
-type Box = { l: number; t: number; w: number; h: number };
+// ছবি না থাকলে বা লোড না হলে হ্যাঙ্গার আইকন
+function Thumb({ item }: { item: LookItem }) {
+  const [failed, setFailed] = useState(false);
 
-const ITEMS: {
-  id: string;
-  name: string;
-  price: string;
-  was: string;
-  src: string;
-  gap: number;
-  box?: Box;
-}[] = [
-  {
-    id: "hoodie",
-    name: "Brown Oversized Hoodie",
-    price: "USD $129.00",
-    was: "USD $169.00",
-    src: "/images/hero/product-hoodie.png",
-    gap: 4,
-    box: { l: 2, t: 2, w: 42, h: 50 }, // Figma: 42×50, left 2, top 2
-  },
-  {
-    id: "pants",
-    name: "Cream Wide-leg Pants",
-    price: "USD $99.00",
-    was: "USD $169.00",
-    src: "/images/hero/product-pants.png",
-    gap: 5,
-    // box নেই → পুরো 46×46 বক্স জুড়ে
-  },
-  {
-    id: "sneakers",
-    name: "Brown Premium Sneakers",
-    price: "USD $169.00",
-    was: "USD $269.00",
-    src: "/images/hero/product-sneakers.png",
-    gap: 5,
-    box: { l: 3, t: 9, w: 40, h: 28 }, // Figma: 40×28, left 3, top 9
-  },
-];
+  if (!item.src || failed) {
+    return (
+      <div className="absolute inset-0 grid place-items-center">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#A3A3A3"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 7.5a2.2 2.2 0 1 0-2.2-2.2M12 7.5v1.8l8.5 6.3a1.3 1.3 0 0 1-.8 2.4H4.3a1.3 1.3 0 0 1-.8-2.4L12 9.3" />
+        </svg>
+      </div>
+    );
+  }
 
-export default function LookCard() {
+  return (
+    <div
+      className="absolute"
+      style={
+        item.box
+          ? {
+              left: item.box.l,
+              top: item.box.t,
+              width: item.box.w,
+              height: item.box.h,
+            }
+          : { inset: item.pad ?? 0 }
+      }
+    >
+      <Image
+        src={item.src}
+        alt={item.name}
+        fill
+        sizes="96px"
+        onError={() => setFailed(true)}
+        className="select-none object-contain"
+        draggable={false}
+      />
+    </div>
+  );
+}
+
+export default function LookCard({ look }: { look: Look }) {
+  const ITEMS = look.items;
   return (
     <div className="relative flex w-[201px] flex-col gap-3 bg-[#F8F8F8] p-2">
       {/* কমলা hotspot (মাঝের মডেলের দিকে ইঙ্গিত করে) */}
@@ -75,7 +86,7 @@ export default function LookCard() {
 
       <div className="flex w-[185px] flex-col gap-2">
         {/* Header */}
-        <div className="flex h-[11px] items-center justify-between">
+        <div data-row className="flex h-[11px] items-center justify-between">
           <span className="font-serif text-[8px] font-medium leading-[11px] text-black">
             {TEXT.title}
           </span>
@@ -90,38 +101,18 @@ export default function LookCard() {
             {ITEMS.map((it) => (
               <li
                 key={it.id}
+                data-row
                 className="flex h-[54px] w-[185px] items-center gap-2 bg-white py-1 pl-1 pr-2"
               >
                 {/* thumbnail 46×46 */}
                 <div className="relative h-[46px] w-[46px] shrink-0 overflow-hidden bg-[#F8F8F8]">
-                  <div
-                    className="absolute"
-                    style={
-                      it.box
-                        ? {
-                            left: it.box.l,
-                            top: it.box.t,
-                            width: it.box.w,
-                            height: it.box.h,
-                          }
-                        : { inset: 0 }
-                    }
-                  >
-                    <Image
-                      src={it.src}
-                      alt={it.name}
-                      fill
-                      sizes="96px"
-                      className="select-none object-contain"
-                      draggable={false}
-                    />
-                  </div>
+                  <Thumb item={it} />
                 </div>
 
                 <div className="flex w-[119px] items-end justify-end gap-[11px]">
                   <div
                     className="flex w-[94px] flex-col"
-                    style={{ gap: it.gap }}
+                    style={{ gap: it.gap ?? 5 }}
                   >
                     {/* Shop • Men’s wear */}
                     <div className="flex h-2 items-center gap-[3px]">
@@ -178,7 +169,10 @@ export default function LookCard() {
           <div className="h-px w-[185px] bg-white" />
 
           {/* Summary */}
-          <div className="flex h-5 w-[185px] items-end justify-between gap-5">
+          <div
+            data-row
+            className="flex h-5 w-[185px] items-end justify-between gap-5"
+          >
             <div className="flex w-[88px] flex-col gap-1">
               <span className="whitespace-nowrap font-serif text-[10px] font-medium leading-none text-black">
                 {TEXT.summaryTitle}
@@ -189,10 +183,10 @@ export default function LookCard() {
             </div>
             <div className="flex items-end gap-1">
               <span className="whitespace-nowrap font-serif text-[5px] font-normal leading-none text-black/70 line-through">
-                USD $569.00
+                {look.bundle.was}
               </span>
               <span className="whitespace-nowrap font-serif text-[8px] font-normal leading-none text-black">
-                USD $469.00
+                {look.bundle.price}
               </span>
             </div>
           </div>

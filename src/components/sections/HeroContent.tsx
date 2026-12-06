@@ -116,6 +116,21 @@ export default function HeroContent() {
 
   const go = (next: number) => setIndex((next + SLIDES.length) % SLIDES.length);
 
+  // HeroModels কে জানানো: কোন slide এ আছি (মডেল আর look বদলানোর জন্য)
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("hero:slide", { detail: { index } }));
+  }, [index]);
+
+  // মডেলদের উপর drag/swipe করলে HeroModels থেকে "hero:go" আসে (+1 পরের, -1 আগের)
+  useEffect(() => {
+    const onGo = (e: Event) => {
+      const dir = (e as CustomEvent<{ dir: number }>).detail.dir;
+      setIndex((i) => (i + dir + SLIDES.length) % SLIDES.length);
+    };
+    window.addEventListener("hero:go", onGo);
+    return () => window.removeEventListener("hero:go", onGo);
+  }, []);
+
   const togglePlay = () => {
     const next = !playingRef.current;
     playingRef.current = next;
@@ -152,14 +167,29 @@ export default function HeroContent() {
         const label = labels.current[i];
         const name = names.current[i];
         if (hit && label && name) {
-          gsap.to(hit, { x, scaleX: w / width, duration: dur, ease: "power3.out", overwrite: "auto" });
-          gsap.to(label, { x, duration: dur, ease: "power3.out", overwrite: "auto" });
-          gsap.to(name, { opacity: i === index ? 1 : 0, duration: animate ? 0.4 : 0, overwrite: "auto" });
+          gsap.to(hit, {
+            x,
+            scaleX: w / width,
+            duration: dur,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+          gsap.to(label, {
+            x,
+            duration: dur,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+          gsap.to(name, {
+            opacity: i === index ? 1 : 0,
+            duration: animate ? 0.4 : 0,
+            overwrite: "auto",
+          });
         }
         x += w + GAP;
       });
     },
-    { dependencies: [index, width] }
+    { dependencies: [index, width] },
   );
 
   // active segment এর progress line (scaleX 0 → 1), শেষ হলে পরের slide
@@ -179,10 +209,10 @@ export default function HeroContent() {
           ease: "none",
           paused: !playingRef.current || !startedRef.current,
           onComplete: () => setIndex((i) => (i + 1) % SLIDES.length),
-        }
+        },
       );
     },
-    { dependencies: [index] }
+    { dependencies: [index] },
   );
 
   // Entrance: preloader:reveal এ শুরু (সরাসরি element ধরে, 7 সেকেন্ড fallback)
@@ -216,7 +246,8 @@ export default function HeroContent() {
     };
   }, []);
 
-  const hitArea = "relative after:absolute after:-inset-[10px] after:content-['']";
+  const hitArea =
+    "relative after:absolute after:-inset-[10px] after:content-['']";
 
   return (
     <section
