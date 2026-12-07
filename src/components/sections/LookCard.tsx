@@ -72,6 +72,25 @@ function Thumb({ item }: { item: LookItem }) {
   );
 }
 
+function Arrow({ className }: { className: string }) {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="#000"
+      strokeWidth="0.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`col-start-1 row-start-1 ${className}`}
+      aria-hidden="true"
+    >
+      <path d="M3 9 9 3M4 3h5v5" />
+    </svg>
+  );
+}
+
 export default function LookCard({ look }: { look: Look }) {
   const ITEMS = look.items;
   return (
@@ -193,30 +212,28 @@ export default function LookCard({ look }: { look: Look }) {
         </div>
       </div>
 
-      {/* CTA */}
+      {/* CTA: label rolls up, arrow flies out top-right and a new one enters bottom-left */}
       <button
         type="button"
         onClick={() => addToCart(ITEMS.length)}
-        className="group flex h-7 w-[185px] items-center justify-between gap-2 bg-black py-1 pl-2 pr-1 shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)]"
+        className="group flex h-7 w-[185px] cursor-pointer items-center justify-between gap-2 bg-black py-1 pl-2 pr-1 shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)]"
       >
-        <span className="whitespace-nowrap font-serif text-[8px] font-medium leading-[11px] text-white">
-          {TEXT.cta}
+        <span className="block h-[11px] overflow-hidden">
+          <span className="flex flex-col transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform motion-safe:group-hover:-translate-y-1/2 motion-safe:group-focus-visible:-translate-y-1/2">
+            <span className="block h-[11px] whitespace-nowrap font-serif text-[8px] font-medium leading-[11px] text-white">
+              {TEXT.cta}
+            </span>
+            <span
+              aria-hidden="true"
+              className="block h-[11px] whitespace-nowrap font-serif text-[8px] font-medium leading-[11px] text-white"
+            >
+              {TEXT.cta}
+            </span>
+          </span>
         </span>
-        <span className="flex h-5 w-5 items-center justify-center overflow-hidden bg-white">
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            stroke="#000"
-            strokeWidth="0.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="transition-transform duration-300 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
-            aria-hidden="true"
-          >
-            <path d="M3 9 9 3M4 3h5v5" />
-          </svg>
+        <span className="grid h-5 w-5 place-items-center overflow-hidden bg-white">
+          <Arrow className="transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform motion-safe:group-hover:-translate-y-5 motion-safe:group-hover:translate-x-5 motion-safe:group-focus-visible:-translate-y-5 motion-safe:group-focus-visible:translate-x-5" />
+          <Arrow className="-translate-x-5 translate-y-5 transition-transform delay-75 duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform motion-reduce:hidden motion-safe:group-hover:translate-x-0 motion-safe:group-hover:translate-y-0 motion-safe:group-focus-visible:translate-x-0 motion-safe:group-focus-visible:translate-y-0" />
         </span>
       </button>
     </div>

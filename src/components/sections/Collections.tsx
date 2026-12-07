@@ -5,6 +5,7 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import ArrowButton from "@/components/ui/ArrowButton";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -62,25 +63,6 @@ function BagIcon() {
       aria-hidden="true"
     >
       <path d="M10 2h8l-2.2 4.3C20.6 8.4 24 12.4 24 16.8 24 21.7 19.8 25.5 14 25.5S4 21.7 4 16.8c0-4.4 3.4-8.4 8.2-10.5L10 2Z" />
-    </svg>
-  );
-}
-
-function ArrowUpRight() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#000"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="-rotate-45 transition-transform duration-300 ease-out group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-    >
-      <path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" />
     </svg>
   );
 }
@@ -275,15 +257,13 @@ export default function Collections() {
                       </div>
                     </div>
 
-                    <a
+                    <ArrowButton
                       href="#products"
-                      className={`group flex h-11 w-full items-center justify-between gap-2 bg-black pl-4 pr-1 text-[14px] font-medium leading-[19px] text-white shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)] transition-transform duration-200 active:scale-[0.98] sm:h-[38px] sm:w-[130px] sm:shrink-0 ${PLAYFAIR}`}
+                      className="h-11 w-full sm:h-[38px] sm:w-[130px] sm:shrink-0"
+                      iconBox="size-9 sm:size-[30px]"
                     >
-                      <span>All Product</span>
-                      <span className="grid size-9 shrink-0 place-items-center bg-white sm:size-[30px]">
-                        <ArrowUpRight />
-                      </span>
-                    </a>
+                      All Product
+                    </ArrowButton>
                   </div>
                 </div>
               </article>

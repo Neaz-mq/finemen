@@ -5,6 +5,7 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import ArrowButton from "@/components/ui/ArrowButton";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -91,28 +92,9 @@ export default function PromoBanner() {
 
         {/* data-promo wrapper এ: GSAP animation আর বাটনের নিজের hover transition যেন না মেশে */}
         <div data-promo>
-          <a
-            href={TEXT.href}
-            className={`group flex h-12 items-center gap-2 bg-black pl-4 pr-1 text-[14px] font-medium leading-[19px] text-white shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)] transition-transform duration-200 active:scale-[0.98] md:h-[42px] ${PLAYFAIR}`}
-          >
-            <span>{TEXT.cta}</span>
-            <span className="grid size-10 shrink-0 place-items-center bg-white md:size-[34px]">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#000"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="-rotate-45 transition-transform duration-300 ease-out group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-              >
-                <path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" />
-              </svg>
-            </span>
-          </a>
+          <ArrowButton href={TEXT.href} className="h-12 md:h-[42px]">
+            {TEXT.cta}
+          </ArrowButton>
         </div>
       </div>
     </section>

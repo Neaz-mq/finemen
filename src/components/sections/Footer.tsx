@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import ArrowButton from "@/components/ui/ArrowButton";
 import Logo from "@/components/layout/Logo";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -43,25 +44,6 @@ const MENUS = [
 ] as const;
 
 /* ---------- Icons ---------- */
-function ArrowUpRight() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="-rotate-45 transition-transform duration-300 ease-out group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-    >
-      <path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" />
-    </svg>
-  );
-}
-
 const ICON = {
   width: 24,
   height: 24,
@@ -256,15 +238,13 @@ export default function Footer() {
                 onChange={() => subscribed && setSubscribed(false)}
                 className="h-12 min-w-0 flex-1 bg-white/10 px-4 text-[12px] leading-[1.5] text-white outline-none placeholder:text-white/70 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60 md:h-[42px] md:w-[247px] md:flex-none"
               />
-              <button
+              <ArrowButton
                 type="submit"
-                className={`group flex h-12 shrink-0 items-center justify-between gap-2 bg-white pl-4 pr-1 text-[14px] font-medium leading-[19px] text-black transition-transform duration-200 active:scale-[0.98] md:h-[42px] md:w-[132px] ${PLAYFAIR}`}
+                variant="light"
+                className="h-12 shrink-0 md:h-[42px] md:w-[132px]"
               >
-                <span>{subscribed ? "Subscribed" : "Subscribe"}</span>
-                <span className="grid size-10 shrink-0 place-items-center bg-black md:size-[34px]">
-                  <ArrowUpRight />
-                </span>
-              </button>
+                {subscribed ? "Subscribed" : "Subscribe"}
+              </ArrowButton>
             </form>
 
             {/* Socials */}

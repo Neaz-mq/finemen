@@ -4,31 +4,13 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import ArrowButton from "@/components/ui/ArrowButton";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 /* ---------- সহজে বদলানোর জায়গা ---------- */
 // layout.tsx এ next/font এর variable নাম আলাদা হলে শুধু এই লাইন বদলান
 const PLAYFAIR = "font-[family-name:var(--font-playfair)]";
-
-function ArrowUpRight() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#000"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="-rotate-45 transition-transform duration-300 ease-out group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-    >
-      <path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" />
-    </svg>
-  );
-}
 
 export default function FooterCta() {
   const root = useRef<HTMLElement>(null);
@@ -76,15 +58,12 @@ export default function FooterCta() {
           data-head
           className="flex w-full max-w-[346px] flex-col items-stretch gap-3 pt-2 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:pt-0"
         >
-          <a
+          <ArrowButton
             href="#collections"
-            className={`group flex h-12 items-center justify-between gap-2 bg-black pl-4 pr-1 text-[14px] font-medium leading-[19px] text-white shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)] transition-transform duration-200 active:scale-[0.98] sm:h-[42px] sm:w-[186px] ${PLAYFAIR}`}
+            className="h-12 sm:h-[42px] sm:w-[186px]"
           >
-            <span>Explore All Product</span>
-            <span className="grid size-10 shrink-0 place-items-center bg-white sm:size-[34px]">
-              <ArrowUpRight />
-            </span>
-          </a>
+            Explore All Product
+          </ArrowButton>
 
           <a
             href="#products"

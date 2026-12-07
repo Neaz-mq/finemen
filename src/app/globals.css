@@ -26,6 +26,14 @@ html.menu-locked {
   scrollbar-gutter: stable;
 }
 
+/* সব বাটনে (hover animation সহ) cursor হবে pointer; Tailwind v4 এ default থাকে না */
+@layer base {
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

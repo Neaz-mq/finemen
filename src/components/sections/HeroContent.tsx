@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import ArrowButton from "@/components/ui/ArrowButton";
 
 gsap.registerPlugin(useGSAP);
 
@@ -74,25 +75,6 @@ function PauseIcon() {
       aria-hidden="true"
     >
       <path d="M7 4.5v11M13 4.5v11" />
-    </svg>
-  );
-}
-
-function ArrowUpRight() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#000"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="-rotate-45 transition-transform duration-300 ease-out group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-    >
-      <path d="M14.43 5.93 20.5 12l-6.07 6.07M3.5 12h16.83" />
     </svg>
   );
 }
@@ -363,15 +345,12 @@ export default function HeroContent() {
           style={HIDDEN}
           className="flex items-stretch gap-3 pt-4 md:col-start-2 md:row-start-2 md:self-end md:pt-0 xl:row-span-2 xl:row-start-1"
         >
-          <a
+          <ArrowButton
             href="#products"
-            className={`group flex h-12 flex-1 items-center justify-between gap-2 bg-black pl-4 pr-1 text-[14px] font-medium leading-[19px] text-white shadow-[inset_3px_3px_10px_rgba(255,255,255,0.2)] transition-transform duration-200 active:scale-[0.98] md:h-[42px] md:w-[186px] md:flex-none ${PLAYFAIR}`}
+            className="h-12 flex-1 md:h-[42px] md:w-[186px] md:flex-none"
           >
-            <span>Explore All Product</span>
-            <span className="grid size-10 shrink-0 place-items-center bg-white md:size-[34px]">
-              <ArrowUpRight />
-            </span>
-          </a>
+            Explore All Product
+          </ArrowButton>
 
           <a
             href="#contact"
