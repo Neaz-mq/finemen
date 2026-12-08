@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -189,7 +189,6 @@ type Ent = {
 export default function HeroModels() {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0); // কোন look এর কার্ড দেখা যাচ্ছে
 
   // কার্ডের scale: stage যত ছোট-বড় হয়, কার্ডও সমান অনুপাতে হয় (--k).
   // একদম ছোট মোবাইলে লেখা যেন পড়া যায় তাই সামান্য বাড়ানো হয়.
@@ -237,6 +236,13 @@ export default function HeroModels() {
       const shadows = all(".fig-shadow");
       const cardIn = all(".card-in");
       const cards = all(".look-card");
+
+      // কোন কার্ড সক্রিয় (inert/aria) — React state নয়, সরাসরি DOM এ, যাতে animation এর মাঝে re-render না হয়
+      const markActive = (n: number) =>
+        cards.forEach((c, j) => {
+          c.toggleAttribute("inert", j !== n);
+          c.setAttribute("aria-hidden", String(j !== n));
+        });
 
       let k = stage.clientWidth / W;
 
@@ -332,7 +338,7 @@ export default function HeroModels() {
           gsap.set(c.querySelectorAll("[data-row]"), { autoAlpha: 1, y: 0 });
         });
         cur = i;
-        setActive(i);
+        markActive(i);
         render();
       };
 
@@ -462,43 +468,47 @@ export default function HeroModels() {
           slotNow[m] = real;
         }
 
-        // কার্ডের look বদল: পুরোনো সারিগুলো উঠে মিলিয়ে যায়, নতুনগুলো একে একে নামে
+        // কার্ডের look বদল (crossfade, মাঝে কখনো ফাঁকা হয় না):
+        // নতুন কার্ড উপরে এসে প্যানেলসহ ফোটে, পুরোনো সারি ওঠে, নতুন সারি একে একে নামে
         const oldRows = cards[from].querySelectorAll("[data-row]");
         const newRows = cards[target].querySelectorAll("[data-row]");
+        t.set(cards[from], { zIndex: 1 }, 0);
+        t.set(cards[target], { zIndex: 2 }, 0);
+        t.set(newRows, { autoAlpha: 0, y: 14 }, 0);
+        t.call(() => markActive(target), undefined, 0.2);
         t.to(
           oldRows,
           {
             autoAlpha: 0,
-            y: -10,
-            duration: 0.3,
-            stagger: 0.04,
+            y: -8,
+            duration: 0.32,
+            stagger: 0.035,
             ease: "power2.in",
           },
           0,
         );
-        t.set(cards[from], { autoAlpha: 0 }, 0.45);
-        t.call(() => setActive(target), undefined, 0.45);
-        t.set(newRows, { autoAlpha: 0, y: 16 }, 0.58);
-        t.set(cards[target], { autoAlpha: 1 }, 0.6);
+        t.to(
+          cards[target],
+          { autoAlpha: 1, duration: 0.35, ease: "power1.out" },
+          0.22,
+        );
         t.to(
           newRows,
           {
             autoAlpha: 1,
             y: 0,
-            duration: 0.7,
-            stagger: 0.07,
+            duration: 0.6,
+            stagger: 0.06,
             ease: "power3.out",
           },
-          0.62,
+          0.3,
         );
+        // নতুন প্যানেল পুরো ঢেকে গেলে পুরোনোটা সরে যায়
+        t.set(cards[from], { autoAlpha: 0, zIndex: 0 }, 0.62);
 
         // পেছনের ঝাপসা মডেল একটু দেরিতে সরে (depth এর অনুভূতি)
         t.to(backIn, { x: delta * 26, duration: 0.5, ease: "power2.out" }, 0);
         t.to(backIn, { x: 0, duration: 1.3, ease: "power3.out" }, 0.5);
-
-        // camera এর হালকা ধাক্কা
-        t.to(zoom, { scale: 1.025, duration: 0.6, ease: "power2.out" }, 0);
-        t.to(zoom, { scale: 1, duration: 1.2, ease: "expo.out" }, 0.6);
       });
 
       const onSlide = safe((e: Event) => {
@@ -849,7 +859,7 @@ export default function HeroModels() {
               height: pct(CARD.h, H),
             }}
           >
-            <div className="card-in">
+            <div className="card-in will-change-transform">
               <div
                 style={{
                   width: CARD.w,
@@ -862,9 +872,9 @@ export default function HeroModels() {
                     <div
                       key={look.id}
                       className="look-card"
-                      aria-hidden={i !== active}
-                      inert={i !== active}
-                      // সবসময় একই মান (active এর উপর নির্ভর করে না), তাই GSAP এর সাথে ঝগড়া হয় না
+                      aria-hidden={i !== 0}
+                      inert={i !== 0}
+                      // শুধু প্রথম মান; পরে GSAP আর markActive() DOM এ বদলায়, React আর ছোঁয় না
                       style={{ gridArea: "1 / 1", opacity: i === 0 ? 1 : 0 }}
                     >
                       <LookCard look={look} />

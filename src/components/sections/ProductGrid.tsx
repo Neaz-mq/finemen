@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -188,7 +188,7 @@ function CartIcon() {
   );
 }
 
-/* ---------- Select (native, mobile এ নিজের picker খোলে) ---------- */
+/* ---------- Select (custom dropdown: keyboard + screen reader সহ) ---------- */
 function SelectBox<T extends string>({
   label,
   value,
@@ -202,24 +202,141 @@ function SelectBox<T extends string>({
   options: readonly { id: T; label: string }[];
   className?: string;
 }) {
+  const uid = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const selected = Math.max(
+    0,
+    options.findIndex((o) => o.id === value),
+  );
+  const [hi, setHi] = useState(selected); // keyboard/hover এ যেটা highlight
+
+  const show = () => {
+    setHi(selected);
+    setOpen(true);
+  };
+  const close = (refocus = false) => {
+    setOpen(false);
+    if (refocus) btn.current?.focus();
+  };
+  const pick = (i: number) => {
+    onChange(options[i].id);
+    close(true);
+  };
+
+  // বাইরে ক্লিক করলে বন্ধ
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDoc);
+    return () => document.removeEventListener("pointerdown", onDoc);
+  }, [open]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const last = options.length - 1;
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        e.preventDefault();
+        if (!open) return show();
+        setHi((h) =>
+          e.key === "ArrowDown" ? Math.min(h + 1, last) : Math.max(h - 1, 0),
+        );
+        break;
+      }
+      case "Home":
+      case "End":
+        if (open) {
+          e.preventDefault();
+          setHi(e.key === "Home" ? 0 : last);
+        }
+        break;
+      case "Enter":
+      case " ":
+        e.preventDefault();
+        if (open) pick(hi);
+        else show();
+        break;
+      case "Escape":
+        if (open) {
+          e.preventDefault();
+          close(true);
+        }
+        break;
+      case "Tab":
+        setOpen(false);
+        break;
+    }
+  };
+
   return (
-    <label className={`relative block h-9 bg-white ${className}`}>
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className={`h-full w-full cursor-pointer appearance-none bg-transparent pl-3 pr-9 text-[14px] leading-none text-black outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black ${PLAYFAIR}`}
+    <div ref={wrap} className={`relative h-9 ${className}`}>
+      <button
+        ref={btn}
+        type="button"
+        role="combobox"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${uid}-list`}
+        aria-activedescendant={open ? `${uid}-${hi}` : undefined}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={onKey}
+        className={`flex h-full w-full items-center justify-between bg-white pl-3 pr-2.5 text-left text-[14px] leading-none text-black outline-offset-2 transition-shadow duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black ${
+          open
+            ? "shadow-[inset_0_0_0_1px_#000]"
+            : "shadow-[inset_0_0_0_1px_transparent] hover:shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]"
+        } ${PLAYFAIR}`}
       >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-        <ChevronDown />
-      </span>
-    </label>
+        <span className="truncate">{options[selected].label}</span>
+        <span
+          className={`shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.76,0,0.24,1)] ${open ? "rotate-180" : ""}`}
+        >
+          <ChevronDown />
+        </span>
+      </button>
+
+      {/* panel: শুধু opacity + transform দিয়ে খোলে */}
+      <ul
+        id={`${uid}-list`}
+        role="listbox"
+        aria-label={label}
+        className={`absolute left-0 top-full z-30 mt-2 min-w-full origin-top overflow-hidden bg-white py-1.5 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.28),0_0_0_1px_rgba(0,0,0,0.06)] transition-[opacity,translate,scale,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open
+            ? "visible translate-y-0 scale-100 opacity-100"
+            : "invisible -translate-y-2 scale-[0.97] opacity-0"
+        }`}
+      >
+        {options.map((o, i) => {
+          const isSel = i === selected;
+          return (
+            <li
+              key={o.id}
+              id={`${uid}-${i}`}
+              role="option"
+              aria-selected={isSel}
+              onPointerEnter={() => setHi(i)}
+              onClick={() => pick(i)}
+              style={{ transitionDelay: open ? `${40 + i * 25}ms` : "0ms" }}
+              className={`relative flex h-10 cursor-pointer items-center gap-2.5 whitespace-nowrap pl-3 pr-4 text-[14px] leading-none transition-[opacity,translate,background-color] duration-300 ease-out ${PLAYFAIR} ${
+                open
+                  ? "translate-x-0 opacity-100"
+                  : "-translate-x-1.5 opacity-0"
+              } ${hi === i ? "bg-[#F4F4F4]" : ""} ${isSel ? "font-semibold text-black" : "text-black/70"}`}
+            >
+              <span
+                className={`size-1.5 shrink-0 rounded-full bg-[#FB6D03] transition-transform duration-300 ${isSel ? "scale-100" : "scale-0"}`}
+                aria-hidden="true"
+              />
+              {o.label}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -367,7 +484,7 @@ export default function ProductGrid() {
         </header>
 
         {/* ===== Filter bar ===== */}
-        <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center xl:gap-8">
+        <div className="relative z-20 flex w-full flex-col gap-3 xl:flex-row xl:items-center xl:gap-8">
           {/* Tabs: mobile এ আঙুল দিয়ে স্লাইড করা যায় */}
           <div
             role="group"
