@@ -197,7 +197,16 @@ export default function HeroModels() {
     if (!el) return;
     const set = () => {
       const boost = window.innerWidth < 640 ? 1.15 : 1;
-      el.style.setProperty("--k", ((el.clientWidth / W) * boost).toFixed(4));
+      const base = (el.clientWidth / W) * boost;
+      // খুব ছোট ফোনে (যেমন 320px) কার্ড যেন স্ক্রিনের ডান কিনারায় কেটে না যায়
+      const cardLeft =
+        el.getBoundingClientRect().left + (CARD.x / W) * el.clientWidth;
+      const fit =
+        (document.documentElement.clientWidth - 8 - cardLeft) / CARD.w;
+      el.style.setProperty(
+        "--k",
+        Math.max(0.4, Math.min(base, fit)).toFixed(4),
+      );
     };
     set();
     const ro = new ResizeObserver(set);

@@ -164,7 +164,7 @@ export default function LookCard({ look }: { look: Look }) {
                     type="button"
                     onClick={() => addToCart(1)}
                     aria-label={`Add ${it.name}`}
-                    className="flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-[#FB6D03] transition-transform duration-200 hover:scale-110 active:scale-90"
+                    className="relative flex h-[14px] w-[14px] shrink-0 items-center justify-center rounded-full bg-[#FB6D03] after:absolute after:-inset-3 after:content-[''] transition-transform duration-200 hover:scale-110 active:scale-90"
                   >
                     <svg
                       width="8"

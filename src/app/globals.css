@@ -43,6 +43,27 @@ footer[id] {
 body {
   background: var(--background);
   color: var(--foreground);
+  /* কোনো কিছু পাশে বেরিয়ে গেলেও পেজ আড়াআড়ি সরবে না (sticky নষ্ট করে না) */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Mobile এ app এর অনুভূতি: ট্যাপে নীল ঝলক নয়, লম্বা চাপে link/ছবির menu নয় */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+img {
+  -webkit-touch-callout: none;
+}
+
+/* Mobile: নিচের tab bar এর জন্য জায়গা (iPhone এর home bar সহ) */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Lenis smooth scroll এর জন্য দরকারি */

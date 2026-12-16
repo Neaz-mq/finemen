@@ -378,6 +378,18 @@ export default function ProductGrid() {
 
   const visibleKey = visible.map((p) => p.id).join("|");
 
+  // Navbar এর search থেকে আসা লেখা
+  useEffect(() => {
+    const onSearch = (e: Event) => {
+      const q = (e as CustomEvent<{ query: string }>).detail.query;
+      setTab("all");
+      setCategory("all");
+      setQuery(q);
+    };
+    window.addEventListener("product:search", onSearch);
+    return () => window.removeEventListener("product:search", onSearch);
+  }, []);
+
   const clearFilters = () => {
     setTab("all");
     setCategory("all");
@@ -489,7 +501,8 @@ export default function ProductGrid() {
         </header>
 
         {/* ===== Filter bar ===== */}
-        <div className="relative z-20 flex w-full flex-col gap-3 xl:flex-row xl:items-center xl:gap-8">
+        {/* Mobile এ app এর মতো: scroll করার সময় filter bar header এর নিচে আটকে থাকে */}
+        <div className="relative z-20 flex w-full flex-col gap-3 max-md:sticky max-md:top-[60px] max-md:z-30 max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:border-b max-md:border-black/5 max-md:bg-[#F8F8F8]/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur-md max-sm:gap-2.5 sm:max-md:-mx-6 sm:max-md:w-[calc(100%+3rem)] sm:max-md:px-6 xl:flex-row xl:items-center xl:gap-8">
           {/* Tabs: mobile এ আঙুল দিয়ে স্লাইড করা যায় */}
           <div
             role="group"
@@ -514,7 +527,7 @@ export default function ProductGrid() {
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-[1fr_1fr_1.25fr] xl:flex xl:w-[591px] xl:flex-none">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-[1fr_1fr_1.25fr] xl:flex xl:w-[591px] xl:flex-none">
             <SelectBox
               label="Filter by category"
               value={category}
@@ -529,14 +542,15 @@ export default function ProductGrid() {
               options={SORTS}
               className="xl:w-[174px]"
             />
-            <label className="relative col-span-2 block h-9 bg-white md:col-span-1 xl:w-[219px]">
+            <label className="relative block h-9 bg-white xl:w-[219px]">
               <span className="sr-only">Search products</span>
               <input
+                id="product-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search"
-                className={`h-full w-full bg-transparent pl-3 pr-10 text-[14px] leading-none text-black outline-offset-2 placeholder:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-black [&::-webkit-search-cancel-button]:appearance-none ${PLAYFAIR}`}
+                className={`h-full w-full bg-transparent pl-3 pr-9 text-[14px] max-sm:text-[16px] leading-none text-black outline-offset-2 placeholder:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-black [&::-webkit-search-cancel-button]:appearance-none ${PLAYFAIR}`}
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
                 <SearchIcon />

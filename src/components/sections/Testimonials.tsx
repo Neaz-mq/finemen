@@ -473,6 +473,23 @@ export default function Testimonials() {
     { dependencies: [index] },
   );
 
+  // Review এর উপর আঙুল দিয়ে আড়াআড়ি টানলে পরের/আগের review (app এর মতো)
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const onSwipeEnd = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      go(index + (dx < 0 ? 1 : -1));
+    }
+  };
+
   const hitArea =
     "relative after:absolute after:-inset-[10px] after:content-['']";
 
@@ -539,7 +556,12 @@ export default function Testimonials() {
             {/* সব review একই জায়গায় stack করা: card এর উচ্চতা লাফায় না, শুধু opacity/y বদলায় */}
             <div
               aria-live="polite"
-              className="mx-auto mt-10 grid w-full max-w-[746.63px] md:mt-14 xl:mt-[61.54px]"
+              onPointerDown={onSwipeStart}
+              onPointerUp={onSwipeEnd}
+              onPointerCancel={() => {
+                swipe.current = null;
+              }}
+              className="mx-auto mt-10 grid w-full max-w-[746.63px] touch-pan-y select-none md:mt-14 xl:mt-[61.54px]"
             >
               {REVIEWS.map((r, i) => (
                 <div
@@ -659,7 +681,7 @@ export default function Testimonials() {
               ref={sliderRef}
               role="group"
               aria-label="Review slides"
-              className="relative h-6 w-full md:w-[433px]"
+              className="relative h-6 w-full overflow-x-clip md:w-[433px]"
             >
               {REVIEWS.map((r, i) => (
                 <Fragment key={r.id}>

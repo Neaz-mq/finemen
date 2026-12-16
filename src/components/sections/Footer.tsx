@@ -108,6 +108,7 @@ export default function Footer() {
   const word = useRef<HTMLSpanElement>(null);
   const [fs, setFs] = useState(0); // wordmark এর font-size (px)
   const [subscribed, setSubscribed] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null); // mobile accordion
 
   // Wordmark ঠিক container এর পুরো চওড়ায় বসানো (font লোড হলে মেপে নেয়)
   useEffect(() => {
@@ -193,29 +194,58 @@ export default function Footer() {
             <nav
               data-reveal
               aria-label="Footer"
-              className="grid grid-cols-2 gap-x-8 gap-y-10 sm:flex sm:gap-16 lg:gap-20 xl:gap-[90px]"
+              className="flex flex-col border-t border-white/10 sm:flex-row sm:gap-16 sm:border-0 lg:gap-20 xl:gap-[90px]"
             >
-              {MENUS.map((m) => (
-                <div key={m.title} className="flex flex-col gap-[15px]">
-                  <h3
-                    className={`text-[18px] font-medium leading-6 text-white ${PLAYFAIR}`}
+              {MENUS.map((m) => {
+                const open = openMenu === m.title;
+                return (
+                  <div
+                    key={m.title}
+                    className="flex flex-col border-b border-white/10 sm:gap-[15px] sm:border-0"
                   >
-                    {m.title}
-                  </h3>
-                  <ul className="flex flex-col gap-3">
-                    {m.links.map((l) => (
-                      <li key={l.label}>
-                        <a
-                          href={l.href}
-                          className="inline-block text-[14px] leading-none tracking-[-0.4px] text-white opacity-70 transition-opacity duration-200 hover:opacity-100"
+                    {/* Mobile এ app এর মতো ভাঁজ করা মেনু, sm+ এ সাধারণ শিরোনাম */}
+                    <h3
+                      className={`text-[18px] font-medium leading-6 text-white ${PLAYFAIR}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenu(open ? null : m.title)}
+                        aria-expanded={open}
+                        className="flex w-full items-center justify-between py-4 text-left sm:pointer-events-none sm:py-0"
+                      >
+                        {m.title}
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                          className={`transition-transform duration-300 sm:hidden ${open ? "rotate-45" : ""}`}
                         >
-                          {l.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                          <path d="M12 5v14M5 12h14" />
+                        </svg>
+                      </button>
+                    </h3>
+                    <ul
+                      className={`flex-col gap-3 sm:flex ${open ? "flex pb-5" : "hidden"}`}
+                    >
+                      {m.links.map((l) => (
+                        <li key={l.label}>
+                          <a
+                            href={l.href}
+                            className="inline-block text-[14px] leading-none tracking-[-0.4px] text-white opacity-70 transition-opacity duration-200 hover:opacity-100"
+                          >
+                            {l.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </nav>
           </div>
 
@@ -235,8 +265,9 @@ export default function Footer() {
                 required
                 autoComplete="email"
                 placeholder="Write your email here..."
+                enterKeyHint="send"
                 onChange={() => subscribed && setSubscribed(false)}
-                className="h-12 min-w-0 flex-1 bg-white/10 px-4 text-[12px] leading-[1.5] text-white outline-none placeholder:text-white/70 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60 md:h-[42px] md:w-[247px] md:flex-none"
+                className="h-12 min-w-0 flex-1 bg-white/10 px-4 text-[16px] sm:text-[12px] leading-[1.5] text-white outline-none placeholder:text-white/70 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60 md:h-[42px] md:w-[247px] md:flex-none"
               />
               <ArrowButton
                 type="submit"

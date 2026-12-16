@@ -251,7 +251,7 @@ export default function HeroContent() {
           ref={sliderRef}
           role="group"
           aria-label="Collection slides"
-          className="relative h-6 w-full md:w-[433px]"
+          className="relative h-6 w-full overflow-x-clip md:w-[433px]"
         >
           {SLIDES.map((title, i) => (
             <Fragment key={title}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -71,6 +71,31 @@ function BagIcon() {
 export default function Collections() {
   const root = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [slide, setSlide] = useState(0); // mobile carousel এর কোন কার্ড দেখা যাচ্ছে
+
+  // Mobile carousel: scroll অবস্থান থেকে সক্রিয় কার্ড বের করা
+  const onTrackScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    if (!card) return;
+    const step = card.offsetWidth + 12; // কার্ড + gap
+    setSlide(
+      Math.min(COLLECTIONS.length - 1, Math.round(el.scrollLeft / step)),
+    );
+  };
+
+  const goSlide = (i: number) => {
+    const el = track.current;
+    const card = el?.children[i] as HTMLElement | undefined;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card || !first) return;
+    el.scrollTo({
+      left: card.offsetLeft - first.offsetLeft,
+      behavior: "smooth",
+    });
+  };
 
   useGSAP(
     () => {
@@ -165,14 +190,20 @@ export default function Collections() {
           </div>
         </header>
 
-        {/* ===== ৩টা row (মাঝেরটা উল্টো দিকে) ===== */}
-        <div className="flex w-full flex-col gap-3 lg:gap-5">
+        {/* ===== ৩টা row (মাঝেরটা উল্টো দিকে).
+             Mobile এ app এর মতো আড়াআড়ি swipe করা carousel ===== */}
+        <div
+          ref={track}
+          onScroll={onTrackScroll}
+          data-lenis-prevent-wheel
+          className="flex w-full flex-col gap-3 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:overflow-x-auto max-sm:scroll-px-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden lg:gap-5"
+        >
           {COLLECTIONS.map((c, i) => {
             const flip = i % 2 === 1; // Women row: ছবি ডানে
             return (
               <article
                 key={c.id}
-                className={`cat-row grid gap-5 bg-[#F8F8F8] p-3 sm:p-4 lg:grid-cols-[591fr_511fr] lg:items-center lg:gap-10 lg:py-5 xl:gap-20 min-[1440px]:grid-cols-[591px_511px] ${
+                className={`cat-row grid gap-5 bg-[#F8F8F8] p-3 max-sm:w-[86%] max-sm:shrink-0 max-sm:snap-start max-sm:content-start sm:p-4 lg:grid-cols-[591fr_511fr] lg:items-center lg:gap-10 lg:py-5 xl:gap-20 min-[1440px]:grid-cols-[591px_511px] ${
                   flip ? "lg:pl-[78px] lg:pr-5" : "lg:pl-5 lg:pr-[60px]"
                 }`}
               >
@@ -269,6 +300,31 @@ export default function Collections() {
               </article>
             );
           })}
+        </div>
+
+        {/* Mobile carousel এর dot (কোন কার্ড দেখা যাচ্ছে) */}
+        <div
+          className="-mt-4 flex items-center gap-2 sm:hidden"
+          role="group"
+          aria-label="Choose a collection"
+        >
+          {COLLECTIONS.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => goSlide(i)}
+              aria-label={`Show ${c.group}`}
+              aria-current={slide === i}
+              className="relative grid h-6 place-items-center px-1"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-[3px] rounded-full transition-[width,background-color] duration-300 ${
+                  slide === i ? "w-6 bg-black" : "w-2 bg-black/20"
+                }`}
+              />
+            </button>
+          ))}
         </div>
       </div>
     </section>

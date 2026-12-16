@@ -73,12 +73,14 @@ export default function Navbar() {
     });
   };
 
-  // নিচে scroll করলে লুকায়, উপরে scroll করলে navbar ফেরে (topbar ছাড়া)
+  // নিচে scroll করলে লুকায়, উপরে scroll করলে navbar ফেরে (topbar ছাড়া).
+  // Mobile এ app এর মতো: header সবসময় থাকে, শুধু topbar লুকায়
   const lenis = useLenis((l) => {
     const y = l.scroll;
     setScrolled(y > 10);
 
     if (y <= 120) moveHeader("top");
+    else if (window.innerWidth < 768) moveHeader("compact");
     else if (l.direction === 1) moveHeader("hidden");
     else if (l.direction === -1) moveHeader("compact");
   });
@@ -134,6 +136,16 @@ export default function Navbar() {
     return () => document.documentElement.classList.remove("menu-locked");
   }, [open]);
 
+  // Mobile tab bar এর "Menu" বাটন: menu খোলা/বন্ধ, আর অবস্থা জানানো
+  useEffect(() => {
+    const onToggle = () => setOpen((v) => !v);
+    window.addEventListener("menu:toggle", onToggle);
+    return () => window.removeEventListener("menu:toggle", onToggle);
+  }, []);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("menu:state", { detail: { open } }));
+  }, [open]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     const onResize = () => window.innerWidth >= 1024 && setOpen(false);
@@ -159,6 +171,28 @@ export default function Navbar() {
   }, [cartCount]);
 
   const count = String(cartCount).padStart(2, "0");
+
+  // Search: Shop section এ নিয়ে যায়. লেখা থাকলে ProductGrid কে পাঠায় ("product:search"),
+  // না থাকলে সেখানকার search box এ focus দেয়
+  const openSearch = (query?: string) => {
+    setOpen(false);
+    if (query !== undefined) {
+      window.dispatchEvent(
+        new CustomEvent("product:search", { detail: { query } }),
+      );
+    }
+    const focus = () =>
+      (
+        document.getElementById("product-search") as HTMLInputElement | null
+      )?.focus({ preventScroll: true });
+    if (lenis) lenis.scrollTo("#products", { offset: -60, onComplete: focus });
+    else {
+      document
+        .getElementById("products")
+        ?.scrollIntoView({ behavior: "smooth" });
+      focus();
+    }
+  };
 
   return (
     <>
@@ -221,20 +255,34 @@ export default function Navbar() {
               {/* Actions: gap 12px */}
               <div className="flex items-center gap-1 lg:gap-3">
                 {/* Search pill: 138×36, #F8F8F8 (শুধু desktop) */}
-                <label className="hidden h-9 w-[138px] items-center gap-1.5 rounded-full bg-[#F8F8F8] py-2 pl-2 pr-3 lg:flex">
+                <form
+                  role="search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.elements.namedItem(
+                      "q",
+                    ) as HTMLInputElement;
+                    openSearch(input.value);
+                  }}
+                  className="hidden h-9 w-[138px] items-center gap-1.5 rounded-full bg-[#F8F8F8] py-2 pl-2 pr-3 lg:flex"
+                >
                   <span className="text-black/70">
                     <SearchIcon />
                   </span>
                   <input
                     type="search"
+                    name="q"
+                    aria-label="Search products"
                     placeholder="Search"
                     className="w-full min-w-0 bg-transparent font-serif text-[12px] leading-none text-black outline-none placeholder:text-black/70"
                   />
-                </label>
+                </form>
 
                 {/* Search icon (mobile / tablet) */}
                 <button
-                  aria-label="Search"
+                  type="button"
+                  aria-label="Search products"
+                  onClick={() => openSearch()}
                   className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 lg:hidden"
                 >
                   <SearchIcon />
@@ -295,7 +343,7 @@ export default function Navbar() {
                   aria-expanded={open}
                   aria-controls="mobile-menu"
                   onClick={() => setOpen((v) => !v)}
-                  className="relative flex h-11 w-11 items-center justify-center lg:hidden"
+                  className="relative hidden h-11 w-11 items-center justify-center md:flex lg:hidden"
                 >
                   <span
                     className={`absolute h-0.5 w-6 bg-black transition-transform duration-300 ${
@@ -319,7 +367,7 @@ export default function Navbar() {
         id="mobile-menu"
         ref={menuRef}
         aria-hidden={!open}
-        className="fixed inset-0 z-40 flex flex-col justify-between bg-neutral-100 px-6 pb-10 pt-36 lg:hidden"
+        className="fixed inset-0 z-40 flex flex-col justify-between bg-neutral-100 px-6 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-28 md:pb-10 md:pt-36 lg:hidden"
       >
         <nav className="flex flex-col gap-2">
           {links.map((l, i) => (
