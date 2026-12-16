@@ -195,7 +195,8 @@ export default function Collections() {
         <div
           ref={track}
           onScroll={onTrackScroll}
-          data-lenis-prevent-wheel
+          // শুধু আড়াআড়ি gesture carousel পায়; উপর-নিচের scroll Lenis এ মসৃণ থাকে
+          data-lenis-prevent-horizontal
           className="flex w-full flex-col gap-3 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:snap-x max-sm:snap-mandatory max-sm:flex-row max-sm:overflow-x-auto max-sm:scroll-px-4 max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden lg:gap-5"
         >
           {COLLECTIONS.map((c, i) => {
@@ -203,7 +204,7 @@ export default function Collections() {
             return (
               <article
                 key={c.id}
-                className={`cat-row grid gap-5 bg-[#F8F8F8] p-3 max-sm:w-[86%] max-sm:shrink-0 max-sm:snap-start max-sm:content-start sm:p-4 lg:grid-cols-[591fr_511fr] lg:items-center lg:gap-10 lg:py-5 xl:gap-20 min-[1440px]:grid-cols-[591px_511px] ${
+                className={`cat-row grid gap-5 bg-[#F8F8F8] p-3 max-sm:w-[86%] max-sm:shrink-0 max-sm:snap-start max-sm:grid-rows-[auto_1fr] sm:p-4 lg:grid-cols-[591fr_511fr] lg:items-center lg:gap-10 lg:py-5 xl:gap-20 min-[1440px]:grid-cols-[591px_511px] ${
                   flip ? "lg:pl-[78px] lg:pr-5" : "lg:pl-5 lg:pr-[60px]"
                 }`}
               >
@@ -227,7 +228,7 @@ export default function Collections() {
 
                 {/* লেখা */}
                 <div
-                  className={`flex w-full flex-col gap-5 sm:gap-[30px] ${
+                  className={`flex w-full flex-col gap-5 max-sm:h-full sm:gap-[30px] ${
                     flip ? "lg:order-1" : ""
                   }`}
                 >
@@ -265,7 +266,7 @@ export default function Collections() {
                   {/* Pricing tag (Figma: 511×68, সাদা) */}
                   <div
                     data-copy
-                    className="flex w-full flex-wrap items-center justify-between gap-3 bg-white p-2 sm:flex-nowrap sm:pr-[15px]"
+                    className="flex w-full flex-wrap items-center justify-between gap-3 bg-white p-2 max-sm:mt-auto sm:flex-nowrap sm:pr-[15px]"
                   >
                     <div className="flex min-w-0 items-center gap-[10px]">
                       <span className="grid size-[52px] shrink-0 place-items-center bg-[#F8F8F8]">

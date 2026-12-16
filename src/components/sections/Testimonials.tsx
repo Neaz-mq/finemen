@@ -624,7 +624,7 @@ export default function Testimonials() {
               ref={tabsRef}
               role="group"
               aria-label="Choose a review"
-              data-lenis-prevent-wheel
+              data-lenis-prevent-horizontal
               className="-mx-4 mt-10 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:mt-12 md:grid md:grid-cols-5 md:overflow-visible md:px-0 xl:mt-auto [&::-webkit-scrollbar]:hidden"
             >
               {REVIEWS.map((r, i) => (
