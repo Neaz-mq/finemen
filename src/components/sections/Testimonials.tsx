@@ -1,6 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -38,12 +44,12 @@ type Review = {
   avatar?: string; // ফাইল না থাকলে নামের আদ্যক্ষর দেখাবে (public/images/testimonials/)
 };
 
-// ১ নম্বর Figma র আসল লেখা। ২–৫ আমার বানানো placeholder (আসল review পেলে বদলে দিন)
+// ১ নম্বর Figma র আসল লেখা। ২–৫ বানানো placeholder: site live করার আগে অবশ্যই আসল কাস্টমারের review দিয়ে বদলাতে হবে
 // ছবি: public/images/testimonials/<নাম>.jpg (ছোট হাতের, hyphen)
 const REVIEWS: Review[] = [
   {
     id: "james",
-    label: "The City Edit",
+    label: "James Carter",
     logo: LOGOS.sunburst,
     quote: [
       {
@@ -62,7 +68,7 @@ const REVIEWS: Review[] = [
   },
   {
     id: "daniel",
-    label: "Street Layers",
+    label: "Daniel Brooks",
     logo: LOGOS.lgpsm,
     quote: [
       {
@@ -73,11 +79,11 @@ const REVIEWS: Review[] = [
     ],
     name: "Daniel Brooks",
     role: "Product Designer",
-    avatar: "/images/testimonials/daniel-brooks.jpg",
+    // avatar: "/images/testimonials/daniel-brooks.jpg", // ছবি এলে comment খুলে দিন
   },
   {
     id: "ryan",
-    label: "Soft Tailoring",
+    label: "Ryan Mitchell",
     logo: LOGOS.star,
     quote: [
       {
@@ -90,11 +96,11 @@ const REVIEWS: Review[] = [
     ],
     name: "Ryan Mitchell",
     role: "Architect",
-    avatar: "/images/testimonials/ryan-mitchell.jpg",
+    // avatar: "/images/testimonials/ryan-mitchell.jpg", // ছবি এলে comment খুলে দিন
   },
   {
     id: "adrian",
-    label: "Weekend Edit",
+    label: "Adrian Cole",
     logo: LOGOS.plant,
     quote: [
       {
@@ -105,11 +111,11 @@ const REVIEWS: Review[] = [
     ],
     name: "Adrian Cole",
     role: "Fitness Coach",
-    avatar: "/images/testimonials/adrian-cole.jpg",
+    // avatar: "/images/testimonials/adrian-cole.jpg", // ছবি এলে comment খুলে দিন
   },
   {
     id: "marcus",
-    label: "Night Runway",
+    label: "Marcus Reed",
     logo: LOGOS.sunburst,
     quote: [
       {
@@ -120,7 +126,7 @@ const REVIEWS: Review[] = [
     ],
     name: "Marcus Reed",
     role: "Entrepreneur",
-    avatar: "/images/testimonials/marcus-reed.jpg",
+    // avatar: "/images/testimonials/marcus-reed.jpg", // ছবি এলে comment খুলে দিন
   },
 ];
 
@@ -194,6 +200,21 @@ function PauseIcon() {
   );
 }
 
+/* ---------- Reduced-motion (server এ false, তাই hydration mismatch হয় না) ---------- */
+const RM_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeRM(cb: () => void) {
+  const mq = window.matchMedia(RM_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeRM,
+    () => window.matchMedia(RM_QUERY).matches,
+    () => false,
+  );
+}
+
 /* ---------- ছোট অংশ ---------- */
 function Avatar({ name, src }: { name: string; src?: string }) {
   const [failed, setFailed] = useState(false);
@@ -246,7 +267,10 @@ export default function Testimonials() {
   const prevWidth = useRef(0);
 
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  // userPaused: null = user এখনও কিছু চাপেনি (তখন reduced-motion হলে বন্ধ, নাহলে চলবে)
+  const reducedMotion = usePrefersReducedMotion();
+  const [userPaused, setUserPaused] = useState<boolean | null>(null);
+  const playing = userPaused === null ? !reducedMotion : !userPaused;
   const [width, setWidth] = useState(0);
 
   const go = (next: number) =>
@@ -257,20 +281,13 @@ export default function Testimonials() {
     tween.current?.paused(!(playingRef.current && inViewRef.current));
   };
 
-  const togglePlay = () => {
-    const next = !playingRef.current;
-    playingRef.current = next;
-    setPlaying(next);
-    sync();
-  };
+  const togglePlay = () => setUserPaused(playing);
 
-  // Reduced-motion চালু থাকলে autoplay বন্ধ
+  // playing বদলালে ref আর চলমান tween মিলিয়ে নেওয়া
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      playingRef.current = false;
-      setPlaying(false);
-    }
-  }, []);
+    playingRef.current = playing;
+    tween.current?.paused(!(playingRef.current && inViewRef.current));
+  }, [playing]);
 
   // slider এর আসল চওড়া মাপা (mobile এ full width, md+ এ 433px)
   useEffect(() => {

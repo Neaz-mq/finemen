@@ -135,11 +135,11 @@ export default function LookCard({ look }: { look: Look }) {
                   >
                     {/* Shop • Men’s wear */}
                     <div className="flex h-2 items-center gap-[3px]">
-                      <span className="flex h-2 w-4 items-center justify-center whitespace-nowrap rounded-full bg-[#F8F8F8] px-[3px] py-[2px] font-sans text-[4px] leading-none text-[#121212]/70">
+                      <span className="flex h-2 items-center justify-center whitespace-nowrap rounded-full bg-[#F8F8F8] px-[3px] py-[2px] font-sans text-[5px] leading-none text-[#121212]/70">
                         Shop
                       </span>
                       <span className="h-[1.5px] w-[1.5px] rounded-full bg-black" />
-                      <span className="whitespace-nowrap font-sans text-[4px] leading-none text-[#121212]">
+                      <span className="whitespace-nowrap font-sans text-[5px] leading-none text-[#121212]">
                         Men’s wear
                       </span>
                     </div>
@@ -152,7 +152,7 @@ export default function LookCard({ look }: { look: Look }) {
                         <span className="whitespace-nowrap font-serif text-[6px] font-normal leading-none text-black">
                           {it.price}
                         </span>
-                        <span className="whitespace-nowrap font-serif text-[4px] font-normal leading-none text-black/70 line-through">
+                        <span className="whitespace-nowrap font-serif text-[5px] font-normal leading-none text-black/70 line-through">
                           {it.was}
                         </span>
                       </div>
@@ -201,7 +201,7 @@ export default function LookCard({ look }: { look: Look }) {
               </span>
             </div>
             <div className="flex items-end gap-1">
-              <span className="whitespace-nowrap font-serif text-[5px] font-normal leading-none text-black/70 line-through">
+              <span className="whitespace-nowrap font-serif text-[6px] font-normal leading-none text-black/70 line-through">
                 {look.bundle.was}
               </span>
               <span className="whitespace-nowrap font-serif text-[8px] font-normal leading-none text-black">

@@ -127,6 +127,11 @@ const PRODUCTS: Product[] = [
   },
 ];
 
+// যে tab এ কোনো product নেই সেটা দেখাবে না (product যোগ করলে নিজে থেকেই আসবে)
+const VISIBLE_TABS = TABS.filter(
+  (t) => t.id === "all" || PRODUCTS.some((p) => p.groups.includes(t.id)),
+);
+
 const usd = (n: number) => `USD $${n.toFixed(2)}`;
 
 /* ---------- Icons ---------- */
@@ -491,7 +496,7 @@ export default function ProductGrid() {
             aria-label="Product groups"
             className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 xl:flex-1 [&::-webkit-scrollbar]:hidden"
           >
-            {TABS.map((t) => {
+            {VISIBLE_TABS.map((t) => {
               const active = tab === t.id;
               return (
                 <button

@@ -3,9 +3,10 @@
    slide 1 = মাঝের মডেল, তারপর একে একে ডানের → একদম ডানের →
    একদম বাঁয়ের → বাঁয়ের মডেল (মডেলরা বাঁ দিকে সরে সরে মাঝে আসে).
 
-   ছবি না থাকলে (src এর ফাইল নেই) কার্ডে আপনা-আপনি হ্যাঙ্গার আইকন দেখায়.
-   যে ছবিগুলো এখনও আসেনি: jacket-olive, sweater-rust, pants-grey,
-   tee-white, sneakers-white (সবই public/images/products/ এ, PNG)
+   src না থাকলে কার্ডে হ্যাঙ্গার আইকন দেখায়.
+   যে ছবিগুলো এখনও আসেনি সেগুলোর src comment করা আছে (তাই 404 হয় না):
+   jacket-olive, sweater-rust, pants-grey, tee-white, sneakers-white.
+   ছবি public/images/products/ এ PNG হিসেবে রেখে ওই লাইনের comment খুলে দিন
 ---------------------------------------------------------------- */
 
 export type LookItem = {
@@ -59,7 +60,7 @@ export const LOOKS: Look[] = [
         box: { l: 3, t: 9, w: 40, h: 28 },
       },
     ],
-    bundle: { was: "USD $569.00", price: "USD $469.00" },
+    bundle: { was: "USD $397.00", price: "USD $357.30" },
   },
   {
     id: "street-layers",
@@ -70,7 +71,7 @@ export const LOOKS: Look[] = [
         name: "Olive Utility Jacket",
         price: "USD $189.00",
         was: "USD $259.00",
-        src: "/images/products/jacket-olive.png",
+        // src: "/images/products/jacket-olive.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
       {
@@ -86,7 +87,7 @@ export const LOOKS: Look[] = [
         name: "White Low-top Sneakers",
         price: "USD $129.00",
         was: "USD $169.00",
-        src: "/images/products/sneakers-white.png",
+        // src: "/images/products/sneakers-white.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
     ],
@@ -101,7 +102,7 @@ export const LOOKS: Look[] = [
         name: "Rust Crew Sweater",
         price: "USD $99.00",
         was: "USD $139.00",
-        src: "/images/products/sweater-rust.png",
+        // src: "/images/products/sweater-rust.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
       {
@@ -109,7 +110,7 @@ export const LOOKS: Look[] = [
         name: "Washed Grey Relaxed Pants",
         price: "USD $89.00",
         was: "USD $129.00",
-        src: "/images/products/pants-grey.png",
+        // src: "/images/products/pants-grey.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
       {
@@ -132,7 +133,7 @@ export const LOOKS: Look[] = [
         name: "Essential White Tee",
         price: "USD $39.00",
         was: "USD $55.00",
-        src: "/images/products/tee-white.png",
+        // src: "/images/products/tee-white.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
       {
@@ -148,7 +149,7 @@ export const LOOKS: Look[] = [
         name: "White Low-top Sneakers",
         price: "USD $129.00",
         was: "USD $169.00",
-        src: "/images/products/sneakers-white.png",
+        // src: "/images/products/sneakers-white.png", // ছবি এলে comment খুলে দিন
         pad: 3,
       },
     ],

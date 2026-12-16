@@ -207,12 +207,16 @@ export default function HeroContent() {
     const run = () => {
       if (done) return;
       done = true;
+      // Reduced-motion: animation ছাড়া সাথে সাথে দেখাও
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
       gsap.to(items, {
         opacity: 1,
         y: 0,
-        duration: 0.9,
+        duration: reduce ? 0 : 0.9,
         ease: "power3.out",
-        stagger: 0.08,
+        stagger: reduce ? 0 : 0.08,
       });
       startedRef.current = true;
       if (playingRef.current) tween.current?.play();

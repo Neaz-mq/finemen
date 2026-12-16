@@ -51,7 +51,11 @@ export default function Preloader() {
     () => {
       // যারা motion কমানোর সেটিং দিয়েছেন তাদের জন্য প্রায় সাথে সাথে শেষ
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.delayedCall(0.3, () => setDone(true));
+        gsap.delayedCall(0.3, () => {
+          // Hero কে জানাই যে preloader শেষ, নাহলে Hero র লেখা 7 সেকেন্ড লুকানো থাকে
+          window.dispatchEvent(new Event("preloader:reveal"));
+          setDone(true);
+        });
         return;
       }
 

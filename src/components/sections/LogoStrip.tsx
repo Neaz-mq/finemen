@@ -120,7 +120,11 @@ function MarqueeRow({
 /* ---------- Section ---------- */
 export default function LogoStrip() {
   return (
-    <section aria-label="Brands we carry" className="overflow-hidden bg-white">
+    <section
+      id="brands"
+      aria-label="Brands we carry"
+      className="overflow-hidden bg-white"
+    >
       <div className="flex flex-col justify-center gap-6 py-8 md:h-[120px] md:py-0">
         <MarqueeRow />
         {/* শুধু mobile: দ্বিতীয় row উল্টো দিকে চলে */}

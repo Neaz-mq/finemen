@@ -34,6 +34,12 @@ html.menu-locked {
   }
 }
 
+/* #লিংকে গেলে fixed header যেন section এর মাথা ঢেকে না দেয় */
+section[id],
+footer[id] {
+  scroll-margin-top: 70px;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

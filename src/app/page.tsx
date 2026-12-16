@@ -13,7 +13,7 @@ export default function Home() {
     <>
       <main>
         {/* Hero */}
-        <section className="pt-[110px] md:pt-[130px] lg:pt-[140px]">
+        <section id="runway" className="pt-[110px] md:pt-[130px] lg:pt-[140px]">
           <HeroModels />
           <HeroContent />
           <LogoStrip />

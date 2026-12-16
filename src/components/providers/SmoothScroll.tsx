@@ -35,7 +35,12 @@ export default function SmoothScroll({
     <ReactLenis
       root
       ref={lenisRef}
-      options={{ autoRaf: false, lerp: 0.1, smoothWheel: true }}
+      options={{
+        autoRaf: false,
+        lerp: 0.1,
+        smoothWheel: true,
+        anchors: true, // #লিংকে ক্লিক করলে লাফ না দিয়ে smooth scroll
+      }}
     >
       {children}
     </ReactLenis>

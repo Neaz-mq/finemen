@@ -61,6 +61,7 @@ export default function PromoBanner() {
   return (
     <section
       ref={root}
+      id="offer"
       aria-label="Summer sale"
       className="relative isolate h-[460px] overflow-hidden bg-[#D9DBD8] md:h-[500px] lg:h-auto lg:aspect-[1440/531]"
     >

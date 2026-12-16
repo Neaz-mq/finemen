@@ -12,11 +12,12 @@ import { useCartCount } from "@/lib/cart";
 const TOPBAR_H = 26;
 
 const links = [
-  { label: "Product", href: "#product", dropdown: true },
-  { label: "Brands", href: "#brands" },
-  { label: "Offer", href: "#offer" },
-  { label: "Outfit", href: "#outfit" },
-  { label: "Runway", href: "#runway" },
+  // প্রতিটা লিংক পেজের একটা section এর id তে যায়
+  { label: "Product", href: "#products", dropdown: true }, // ProductGrid
+  { label: "Brands", href: "#brands" }, // LogoStrip
+  { label: "Offer", href: "#offer" }, // PromoBanner
+  { label: "Outfit", href: "#collections" }, // Collections
+  { label: "Runway", href: "#runway" }, // Hero (page.tsx)
 ];
 
 type HeaderState = "top" | "hidden" | "compact";
@@ -339,7 +340,7 @@ export default function Navbar() {
 
         <div className="menu-foot flex flex-col gap-4">
           <Link
-            href="#product"
+            href="#products"
             onClick={() => setOpen(false)}
             className="flex h-14 items-center justify-center bg-fine font-serif text-sm text-white transition-transform active:scale-95"
           >
