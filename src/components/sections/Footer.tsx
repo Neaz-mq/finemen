@@ -320,7 +320,7 @@ export default function Footer() {
             Terms &amp; Conditions
           </a>
           <p>
-            © {YEAR}, {BRAND}. All Rights Reserved.
+            © {YEAR} {BRAND}. All Rights Reserved.
           </p>
           <a
             href="#"

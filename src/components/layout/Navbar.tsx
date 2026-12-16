@@ -7,6 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { useLenis } from "lenis/react";
 import Topbar from "./Topbar";
 import Logo from "./Logo";
+import NavSearch from "./NavSearch";
 import { useCartCount } from "@/lib/cart";
 
 const TOPBAR_H = 26;
@@ -255,28 +256,8 @@ export default function Navbar() {
               {/* Actions: gap 12px */}
               <div className="flex items-center gap-1 lg:gap-3">
                 {/* Search pill: 138×36, #F8F8F8 (শুধু desktop) */}
-                <form
-                  role="search"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const input = e.currentTarget.elements.namedItem(
-                      "q",
-                    ) as HTMLInputElement;
-                    openSearch(input.value);
-                  }}
-                  className="hidden h-9 w-[138px] items-center gap-1.5 rounded-full bg-[#F8F8F8] py-2 pl-2 pr-3 lg:flex"
-                >
-                  <span className="text-black/70">
-                    <SearchIcon />
-                  </span>
-                  <input
-                    type="search"
-                    name="q"
-                    aria-label="Search products"
-                    placeholder="Search"
-                    className="w-full min-w-0 bg-transparent font-serif text-[12px] leading-none text-black outline-none placeholder:text-black/70"
-                  />
-                </form>
+                {/* Search (শুধু desktop): লেখার সাথে সাথে product দেখায় */}
+                <NavSearch onSearch={openSearch} />
 
                 {/* Search icon (mobile / tablet) */}
                 <button

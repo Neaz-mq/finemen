@@ -130,11 +130,17 @@ export default function MobileTabBar() {
     const els = TABS.map((t) => document.getElementById(t.id)).filter(
       (el): el is HTMLElement => !!el,
     );
+    // Footer আর শেষের CTA কোনো tab এর অংশ নয়: সেখানে পৌঁছালে কোনো tab সক্রিয় থাকে না
+    document
+      .querySelectorAll<HTMLElement>(
+        "#contact, section[aria-labelledby='cta-title']",
+      )
+      .forEach((el) => els.push(el));
     if (!els.length) return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
+          if (e.isIntersecting) setActive(e.target.id || "none");
         });
       },
       { rootMargin: "-45% 0px -50% 0px" },
