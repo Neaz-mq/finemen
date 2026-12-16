@@ -8,6 +8,7 @@ import { useLenis } from "lenis/react";
 import Topbar from "./Topbar";
 import Logo from "./Logo";
 import NavSearch from "./NavSearch";
+import MobileSearch, { type MobileSearchHandle } from "./MobileSearch";
 import { useCartCount } from "@/lib/cart";
 
 const TOPBAR_H = 26;
@@ -52,6 +53,7 @@ export default function Navbar() {
   const state = useRef<HeaderState>("top");
   const wasOpen = useRef(false);
   const badgeRef = useRef<HTMLSpanElement>(null);
+  const mobileSearch = useRef<MobileSearchHandle>(null);
   const cartCount = useCartCount();
   const prevCartCount = useRef(cartCount);
 
@@ -259,11 +261,15 @@ export default function Navbar() {
                 {/* Search (শুধু desktop): লেখার সাথে সাথে product দেখায় */}
                 <NavSearch onSearch={openSearch} />
 
-                {/* Search icon (mobile / tablet) */}
+                {/* Search icon (mobile / tablet): app এর মতো search পাতা খোলে */}
                 <button
                   type="button"
                   aria-label="Search products"
-                  onClick={() => openSearch()}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setOpen(false);
+                    mobileSearch.current?.open();
+                  }}
                   className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 lg:hidden"
                 >
                   <SearchIcon />
@@ -342,6 +348,9 @@ export default function Navbar() {
           </div>
         </div>
       </header>
+
+      {/* Mobile / Tablet search পাতা */}
+      <MobileSearch ref={mobileSearch} onSearch={openSearch} />
 
       {/* Mobile / Tablet full-screen menu */}
       <div

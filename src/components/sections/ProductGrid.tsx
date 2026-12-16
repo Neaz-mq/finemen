@@ -445,9 +445,35 @@ export default function ProductGrid() {
                 placeholder="Search"
                 className={`h-full w-full bg-transparent pl-3 pr-9 text-[14px] max-sm:text-[16px] leading-none text-black outline-offset-2 placeholder:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-black [&::-webkit-search-cancel-button]:appearance-none ${PLAYFAIR}`}
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-                <SearchIcon />
-              </span>
+              {/* লেখা থাকলে ✕ (চাপলে খোঁজা মুছে সব product), না থাকলে 🔍 */}
+              {query ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    document.getElementById("product-search")?.focus();
+                  }}
+                  className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-black/60 transition-[background-color,color,transform] duration-200 hover:bg-black/5 hover:text-black active:scale-90"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m2.5 2.5 7 7M9.5 2.5l-7 7" />
+                  </svg>
+                </button>
+              ) : (
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                  <SearchIcon />
+                </span>
+              )}
             </label>
           </div>
         </div>
