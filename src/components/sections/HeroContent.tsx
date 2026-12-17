@@ -224,6 +224,8 @@ export default function HeroContent() {
 
     window.addEventListener("preloader:reveal", run, { once: true });
     const fallback = window.setTimeout(run, 7000);
+    // Preloader আগেই শেষ হয়ে গেলে (যেমন ফোন থেকে tablet এ ঘোরালে পরে mount হলে) সাথে সাথে শুরু
+    if (document.documentElement.dataset.revealed) run();
 
     return () => {
       window.removeEventListener("preloader:reveal", run);

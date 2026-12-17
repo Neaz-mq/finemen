@@ -357,17 +357,22 @@ export default function Navbar() {
         id="mobile-menu"
         ref={menuRef}
         aria-hidden={!open}
-        className="fixed inset-0 z-40 flex flex-col justify-between bg-neutral-100 px-6 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-28 md:pb-10 md:pt-36 lg:hidden"
+        className="fixed inset-0 z-40 flex flex-col justify-between gap-6 bg-neutral-100 px-6 pb-[calc(env(safe-area-inset-bottom)+80px)] pt-[104px] md:pb-10 md:pt-36 lg:hidden"
       >
-        <nav className="flex flex-col gap-2">
+        {/* লেখার মাপ স্ক্রিনের উচ্চতা অনুযায়ী; তবুও না আঁটলে শুধু এই তালিকা scroll হয়,
+            নিচের বাটন সবসময় tab bar এর উপরে দেখা যায় */}
+        <nav
+          className="flex min-h-0 flex-col overflow-y-auto overscroll-contain md:gap-2"
+          data-lenis-prevent
+        >
           {links.map((l, i) => (
             <div key={l.label} className="overflow-hidden">
               <Link
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="menu-link-inner flex items-baseline gap-4 py-2 font-serif text-5xl text-black sm:text-6xl"
+                className="menu-link-inner flex items-baseline gap-3 py-[clamp(2px,0.9svh,8px)] font-serif text-[clamp(34px,7.4svh,48px)] leading-[1.15] text-black md:py-2 md:text-6xl"
               >
-                <span className="font-sans text-xs text-neutral-400">
+                <span className="w-6 shrink-0 font-sans text-xs text-neutral-400">
                   0{i + 1}
                 </span>
                 {l.label}
@@ -376,11 +381,11 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="menu-foot flex flex-col gap-4">
+        <div className="menu-foot flex shrink-0 flex-col gap-3">
           <Link
             href="#products"
             onClick={() => setOpen(false)}
-            className="flex h-14 items-center justify-center bg-fine font-serif text-sm text-white transition-transform active:scale-95"
+            className="flex h-[52px] items-center justify-center bg-fine font-serif text-[15px] text-white transition-transform active:scale-95"
           >
             Explore All Product
           </Link>

@@ -1,5 +1,4 @@
-import HeroModels from "@/components/sections/HeroModels";
-import HeroContent from "@/components/sections/HeroContent";
+import HeroSwitch from "@/components/sections/HeroSwitch";
 import LogoStrip from "@/components/sections/LogoStrip";
 import ProductGrid from "@/components/sections/ProductGrid";
 import PromoBanner from "@/components/sections/PromoBanner";
@@ -12,10 +11,9 @@ export default function Home() {
   return (
     <>
       <main>
-        {/* Hero */}
-        <section id="runway" className="pt-[110px] md:pt-[130px] lg:pt-[140px]">
-          <HeroModels />
-          <HeroContent />
+        {/* Hero: mobile এ MobileHero, tablet/desktop এ HeroModels + HeroContent */}
+        <section id="runway" className="md:pt-[130px] lg:pt-[140px]">
+          <HeroSwitch />
           <LogoStrip />
         </section>
 

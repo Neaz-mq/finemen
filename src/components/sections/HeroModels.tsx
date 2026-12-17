@@ -796,6 +796,9 @@ export default function HeroModels() {
       // Preloader শেষ হলে animation শুরু (না এলেও 7 সেকেন্ড পরে নিজে চালু)
       window.addEventListener("preloader:reveal", play, { once: true });
       const fallback = gsap.delayedCall(7, play);
+      // Preloader আগেই শেষ হয়ে গেলে (পরে mount হলে) সাথে সাথে শুরু
+      if (document.documentElement.dataset.revealed)
+        gsap.delayedCall(0.05, play);
 
       return () => {
         window.removeEventListener("preloader:reveal", play);

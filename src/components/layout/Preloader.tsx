@@ -53,6 +53,7 @@ export default function Preloader() {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         gsap.delayedCall(0.3, () => {
           // Hero কে জানাই যে preloader শেষ, নাহলে Hero র লেখা 7 সেকেন্ড লুকানো থাকে
+          document.documentElement.dataset.revealed = "1";
           window.dispatchEvent(new Event("preloader:reveal"));
           setDone(true);
         });
@@ -154,7 +155,11 @@ export default function Preloader() {
         )
         // পরে Hero animation এই event এ শুরু হবে
         .call(
-          () => window.dispatchEvent(new Event("preloader:reveal")),
+          () => {
+            // পরে mount হওয়া কোনো অংশও যেন জানতে পারে preloader শেষ
+            document.documentElement.dataset.revealed = "1";
+            window.dispatchEvent(new Event("preloader:reveal"));
+          },
           [],
           LOAD_TIME + 1.0,
         );

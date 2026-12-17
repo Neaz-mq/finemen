@@ -27,17 +27,24 @@ const TEXT = {
   cta: "Add Full Look to Cart",
 };
 
-// ছবি না থাকলে বা লোড না হলে হ্যাঙ্গার আইকন
-function Thumb({ item }: { item: LookItem }) {
+// ছবি না থাকলে বা লোড না হলে হ্যাঙ্গার আইকন.
+// size: ছবির বক্সের মাপ (px). Mobile এর "Shop this look" sheet ও এটা ব্যবহার করে
+export function LookThumb({
+  item,
+  size = THUMB,
+}: {
+  item: LookItem;
+  size?: number;
+}) {
   const [failed, setFailed] = useState(false);
-  const f = THUMB / THUMB_FIGMA;
+  const f = size / THUMB_FIGMA;
 
   if (!item.src || failed) {
     return (
       <div className="absolute inset-0 grid place-items-center">
         <svg
-          width="22"
-          height="22"
+          width={Math.round(size * 0.46)}
+          height={Math.round(size * 0.46)}
           viewBox="0 0 24 24"
           fill="none"
           stroke="#A3A3A3"
@@ -70,7 +77,7 @@ function Thumb({ item }: { item: LookItem }) {
         src={item.src}
         alt={item.name}
         fill
-        sizes="96px"
+        sizes={`${size * 2}px`}
         onError={() => setFailed(true)}
         className="select-none object-contain"
         draggable={false}
@@ -137,7 +144,7 @@ export default function LookCard({ look }: { look: Look }) {
                 className="relative shrink-0 overflow-hidden bg-[#F8F8F8]"
                 style={{ width: THUMB, height: THUMB }}
               >
-                <Thumb item={it} />
+                <LookThumb item={it} />
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col gap-1">
