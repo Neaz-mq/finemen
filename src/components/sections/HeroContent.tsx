@@ -16,7 +16,7 @@ const SLIDES = [
   "Weekend Edit",
   "Night Runway",
 ] as const;
-const SLIDE_SECONDS = 5; // প্রতি slide কত সেকেন্ড থাকবে
+const SLIDE_SECONDS = 7; // প্রতি slide কত সেকেন্ড থাকবে (পড়ার সময় দিতে 7)
 const GAP = 7; // slider এর segment এর মাঝের ফাঁক (Figma: 7px)
 
 // layout.tsx এ next/font এর variable নাম যদি আলাদা হয়, শুধু এই লাইন বদলান

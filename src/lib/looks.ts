@@ -34,8 +34,9 @@ export const LOOKS: Look[] = [
     label: "The City Edit",
     items: [
       {
-        id: "hoodie",
-        name: "Brown Oversized Hoodie",
+        id: "sweater",
+        // মডেল বোনা sweater পরেছে (hoodie নয়)
+        name: "Brown Knit Sweater",
         price: "USD $129.00",
         was: "USD $169.00",
         src: "/images/hero/product-hoodie.png",

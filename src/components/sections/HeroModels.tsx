@@ -5,7 +5,7 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import LookCard from "./LookCard";
+import LookCard, { CARD_W } from "./LookCard";
 import { LOOKS } from "@/lib/looks";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -107,8 +107,46 @@ const backs: { id: string; src: string; box: Box }[] = [
   },
 ];
 
-// "In this look" কার্ড: Figma পেজ (763, 302), stage এর শুরু (59, 181) → (704, 121)
-const CARD: Box = { x: 704, y: 121, w: 201, h: 282 };
+// "In this look" কার্ড: উপরের কিনারা y = 121 (Figma), চওড়া CARD_W (LookCard.tsx)
+const CARD = { y: 121, w: CARD_W, h: 340 };
+
+// প্রতিটা look এ কার্ডের বাঁ কিনারা (stage মাপে): মাঝের মডেলের শরীরের ডান কিনারা + 14.
+// মডেলের PNG থেকে মাপা (look 0..4 = মাঝে center, right, far-right, far-left, left মডেল),
+// তাই কার্ড কখনো মাঝের মডেলের কাপড় ঢাকে না. নতুন মডেলের ছবি এলে এখানে মান বদলান
+const CARD_X = [767, 771, 754, 770, 757];
+
+// কার্ডের scale (--k): stage যত ছোট-বড়, কার্ডও সমান অনুপাতে.
+// ছোট মোবাইলে লেখা পড়ার জন্য একটু বড় (375px+ এ 1.15)
+const cardScale = (stage: HTMLElement) => {
+  const vw = document.documentElement.clientWidth;
+  const boost = vw < 640 ? (vw >= 375 ? 1.15 : 1) : 1;
+  return (stage.clientWidth / W) * boost;
+};
+
+// Mobile এ stage স্ক্রিনের চেয়ে চওড়া (মাঝখানটা দেখা যায়). কার্ড যদি স্ক্রিনের ডানে
+// না আঁটে, পুরো দৃশ্য একটু বাঁয়ে সরানো হয়: মাঝের মডেল বাঁয়ে, কার্ড ডানের ফাঁকা জায়গায়.
+// সাথে কার্ডের scale (--k) ও বসানো হয়
+const fitStage = (stage: HTMLElement) => {
+  const k = cardScale(stage);
+  stage.style.setProperty("--k", k.toFixed(4));
+  const sw = stage.clientWidth;
+  const box = stage.parentElement?.clientWidth ?? sw;
+  const baseLeft = (box - sw) / 2; // সরানোর আগে stage এর বাঁ কিনারা (px)
+  const cardRight = baseLeft + (Math.max(...CARD_X) / W) * sw + CARD.w * k + 8;
+  const shift = Math.max(0, cardRight - box);
+  stage.style.marginLeft = shift ? `${-shift.toFixed(1)}px` : "";
+};
+
+// look i এ কার্ডের বাঁ কিনারা (stage মাপে). Mobile এ stage স্ক্রিনের চেয়ে চওড়া,
+// তাই কার্ড স্ক্রিনের ডান কিনারা পেরোলে বাঁয়ে সরিয়ে আনা হয়
+const cardLeft = (stage: HTMLElement, i: number) => {
+  const r = stage.getBoundingClientRect();
+  const u = W / stage.clientWidth; // 1px = কত stage ইউনিট
+  const visRight =
+    (Math.min(document.documentElement.clientWidth, r.right) - r.left) * u;
+  const cardW = CARD.w * cardScale(stage) * u;
+  return Math.min(CARD_X[i], visRight - 8 * u - cardW);
+};
 
 /* ---------- Slot: মডেল যেখানে দাঁড়াতে পারে (পায়ের মাঝখান + উচ্চতা) ---------- */
 const SLOTS = figures.map((f) => ({
@@ -195,19 +233,7 @@ export default function HeroModels() {
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const set = () => {
-      const boost = window.innerWidth < 640 ? 1.15 : 1;
-      const base = (el.clientWidth / W) * boost;
-      // খুব ছোট ফোনে (যেমন 320px) কার্ড যেন স্ক্রিনের ডান কিনারায় কেটে না যায়
-      const cardLeft =
-        el.getBoundingClientRect().left + (CARD.x / W) * el.clientWidth;
-      const fit =
-        (document.documentElement.clientWidth - 8 - cardLeft) / CARD.w;
-      el.style.setProperty(
-        "--k",
-        Math.max(0.4, Math.min(base, fit)).toFixed(4),
-      );
-    };
+    const set = () => fitStage(el);
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
@@ -244,6 +270,11 @@ export default function HeroModels() {
       const masks = all(".fig-mask");
       const shadows = all(".fig-shadow");
       const cardIn = all(".card-in");
+      const cardPos = all(".card-pos")[0];
+      fitStage(stage);
+      const placeCard = (i: number) =>
+        gsap.set(cardPos, { left: pct(cardLeft(stage, i), W) });
+      placeCard(0);
       const cards = all(".look-card");
 
       // কোন কার্ড সক্রিয় (inert/aria) — React state নয়, সরাসরি DOM এ, যাতে animation এর মাঝে re-render না হয়
@@ -346,6 +377,7 @@ export default function HeroModels() {
           gsap.set(c, { autoAlpha: n === i ? 1 : 0, y: 0 });
           gsap.set(c.querySelectorAll("[data-row]"), { autoAlpha: 1, y: 0 });
         });
+        placeCard(i);
         cur = i;
         markActive(i);
         render();
@@ -358,8 +390,17 @@ export default function HeroModels() {
           if (idx !== cur) placeInstant(idx);
         });
         window.addEventListener("hero:slide", onSlideInstant);
+        // স্ক্রিন ছোট-বড় হলে মডেল আর কার্ডের জায়গা আবার বসানো
+        const roReduce = new ResizeObserver(
+          safe(() => {
+            k = stage.clientWidth / W;
+            placeInstant(cur);
+          }),
+        );
+        roReduce.observe(stage);
         return () => {
           st.kill();
+          roReduce.disconnect();
           window.removeEventListener("hero:slide", onSlideInstant);
         };
       }
@@ -511,6 +552,16 @@ export default function HeroModels() {
             ease: "power3.out",
           },
           0.3,
+        );
+        // কার্ড নতুন মাঝের মডেলের পাশে সরে যায় (মডেলদের সাথে একই ছন্দে)
+        t.to(
+          cardPos,
+          {
+            left: pct(cardLeft(stage, target), W),
+            duration: 1.1,
+            ease: "power3.inOut",
+          },
+          0.1,
         );
         // নতুন প্যানেল পুরো ঢেকে গেলে পুরোনোটা সরে যায়
         t.set(cards[from], { autoAlpha: 0, zIndex: 0 }, 0.62);
@@ -860,9 +911,9 @@ export default function HeroModels() {
           {/* "In this look" কার্ড (সবার উপরে). ৫টা look এর কার্ড একই জায়গায় স্তূপ করা,
               তাই ছবি আগেই লোড থাকে আর বদলানোর সময় ঝিলিক দেয় না */}
           <div
-            className="absolute z-20"
+            className="card-pos absolute z-20"
             style={{
-              left: pct(CARD.x, W),
+              left: pct(CARD_X[0], W),
               top: pct(CARD.y, H),
               width: pct(CARD.w, W),
               height: pct(CARD.h, H),
